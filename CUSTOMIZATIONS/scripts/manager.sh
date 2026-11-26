@@ -14,6 +14,7 @@ set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SCRIPTS_DIR="${PROJECT_ROOT}/CUSTOMIZATIONS/scripts"
 RELEASE_DIR="${PROJECT_ROOT}/release/build"
+DIST_DIR="${PROJECT_ROOT}/dist"
 
 log()  { printf "\033[1;34m[manager]\033[0m %s\n" "$*"; }
 ok()   { printf "\033[1;32m[ ok  ]\033[0m %s\n" "$*"; }
@@ -97,45 +98,59 @@ cmd_test() {
   ok "测试完成"
 }
 
-# unpacked 包：构建 + electron-builder（--dir），产物为 release/build/win-unpacked/
+# unpacked 包：构建 + electron-builder（--dir），产物为 dist/win-unpacked/ + 便携 zip
 cmd_unpacked() {
   require_cmd pnpm
   ensure_7za_shim
   kill_running_chatbox
   log "打包 unpacked 目录包（bat）"
   cmd //c "$(cygpath -w "${SCRIPTS_DIR}/build-unpacked.bat" 2>/dev/null || echo "${SCRIPTS_DIR}/build-unpacked.bat")"
-  ok "unpacked 打包完成：${RELEASE_DIR}/win-unpacked/"
+  ok "unpacked 打包完成：${DIST_DIR}/win-unpacked/（+ portable zip）"
 }
 
-# Setup 包：构建 + electron-builder（NSIS），产物为 release/build/Chatbox-<版本>-Setup.exe
+# Setup 包：构建 + electron-builder（NSIS），产物为 dist/Chatbox-<版本>-Setup.exe
 cmd_setup() {
   require_cmd pnpm
   ensure_7za_shim
   kill_running_chatbox
   log "打包 NSIS Setup 安装包（bat）"
   cmd //c "$(cygpath -w "${SCRIPTS_DIR}/build-setup.bat" 2>/dev/null || echo "${SCRIPTS_DIR}/build-setup.bat")"
-  ok "Setup 打包完成，见 ${RELEASE_DIR}/"
+  ok "Setup 打包完成，见 ${DIST_DIR}/"
 }
 
 # 汇总当前打包产物
-cmd_artifacts() {
-  if [ ! -d "${RELEASE_DIR}" ]; then
-    warn "尚无打包产物（${RELEASE_DIR} 不存在）"
-    return 0
-  fi
-  log "当前打包产物（${RELEASE_DIR}）："
+print_artifact_dir() {
+  local dir="$1"
+  [ -d "$dir" ] || return 1
   local found=0
-  for f in "${RELEASE_DIR}"/*.exe "${RELEASE_DIR}"/*.blockmap "${RELEASE_DIR}"/*.yml; do
+  for f in "$dir"/*.exe "$dir"/*.blockmap "$dir"/*.zip "$dir"/*.yml; do
     [ -f "$f" ] || continue
     found=1
     printf "  %s  (%s bytes)\n" "$(basename "$f")" "$(stat -c %s "$f" 2>/dev/null || wc -c < "$f" | tr -d ' ')"
   done
-  for d in "${RELEASE_DIR}"/*-unpacked; do
+  for d in "$dir"/*-unpacked; do
     [ -d "$d" ] || continue
     found=1
     printf "  %s/  (目录包)\n" "$(basename "$d")"
   done
-  [ "$found" = 0 ] && warn "产物目录为空"
+  [ "$found" = 1 ]
+}
+
+cmd_artifacts() {
+  local shown=0
+  if [ -d "${DIST_DIR}" ]; then
+    log "当前打包产物（${DIST_DIR}）："
+    print_artifact_dir "${DIST_DIR}" || warn "产物目录为空"
+    shown=1
+  fi
+  if [ -d "${RELEASE_DIR}" ]; then
+    if [ "$shown" = 1 ]; then echo ""; fi
+    log "历史/上游打包产物（${RELEASE_DIR}）："
+    print_artifact_dir "${RELEASE_DIR}" || warn "产物目录为空"
+    shown=1
+  fi
+  [ "$shown" = 0 ] && warn "尚无打包产物（dist/ 与 release/build/ 都不存在）"
+  return 0
 }
 
 cmd_clean() {
@@ -157,8 +172,8 @@ chatbox-custom — manager.sh
   build  [args]   生产构建（main + preload + renderer）
   lint   [args]   Biome 代码检查
   test   [args]   运行测试（vitest）
-  unpacked        构建 + 打包 unpacked 目录包（免安装，release/build/win-unpacked/）
-  setup           构建 + 打包 NSIS Setup 安装包（release/build/Chatbox-<版本>-Setup.exe）
+  unpacked        构建 + 打包 unpacked 目录包（免安装，dist/win-unpacked/ + portable zip）
+  setup           构建 + 打包 NSIS Setup 安装包（dist/Chatbox-<版本>-Setup.exe）
   artifacts       列出当前打包产物
   clean           清理构建、打包产物
   help            显示帮助

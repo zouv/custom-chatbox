@@ -4,7 +4,8 @@ setlocal
 
 rem ============================================================
 rem  chatbox-custom - build NSIS Setup installer
-rem  Output: release\build\Chatbox-<version>-Setup.exe (+ .blockmap)
+rem  Output: dist\Chatbox-<version>-Setup.exe (+ .blockmap)
+rem          NSIS universal installer containing x64 + arm64 payloads
 rem          version comes from release\app\package.json
 rem  Usage:
 rem    build-setup.bat               build + electron-builder NSIS
@@ -41,7 +42,7 @@ echo ============================================================
 echo  Build Setup  ^| project : %CD%
 echo                version : %APP_VERSION%
 echo                artifact: Chatbox-%APP_VERSION%-Setup.exe
-echo                target  : NSIS x64 + arm64
+echo                target  : NSIS x64 + arm64 (single installer)
 echo ============================================================
 
 where pnpm >nul 2>&1
@@ -91,7 +92,7 @@ rem "Unable to commit changes". electron-builder's 3 quick retries fall inside
 rem the scan window, so retry the whole builder run with a backoff instead.
 set "EB_TRIES=0"
 :PackageRun
-call npx cross-env UPDATE_CHANNEL=alpha electron-builder build --publish never --win %EXTRA_ARGS%
+call npx cross-env UPDATE_CHANNEL=alpha electron-builder build --publish never --win -c.directories.output=dist %EXTRA_ARGS%
 if not errorlevel 1 goto :PackageDone
 set /a EB_TRIES+=1
 if %EB_TRIES% GEQ 3 goto :PackageFailed
@@ -104,14 +105,20 @@ echo.
 echo ============================================================
 echo  Output:
 echo ============================================================
-if exist "release\build\Chatbox-%APP_VERSION%-Setup.exe" (
-  echo   setup : %CD%\release\build\Chatbox-%APP_VERSION%-Setup.exe
-  for %%F in ("release\build\Chatbox-%APP_VERSION%-Setup.exe") do echo   size  : %%~zF bytes
+if exist "dist\Chatbox-%APP_VERSION%-Setup.exe" (
+  echo   setup : %CD%\dist\Chatbox-%APP_VERSION%-Setup.exe
+  for %%F in ("dist\Chatbox-%APP_VERSION%-Setup.exe") do echo   size  : %%~zF bytes
 ) else (
-  echo   [WARN] release\build\Chatbox-%APP_VERSION%-Setup.exe not found
+  echo   [FAILED] dist\Chatbox-%APP_VERSION%-Setup.exe not found
+  echo            electron-builder did not produce the expected universal installer.
+  goto :PackageFailed
 )
-if exist "release\build\Chatbox-%APP_VERSION%-Setup.exe.blockmap" (
+if exist "dist\Chatbox-%APP_VERSION%-Setup.exe.blockmap" (
   echo   blockmap : Chatbox-%APP_VERSION%-Setup.exe.blockmap
+) else (
+  echo   [FAILED] dist\Chatbox-%APP_VERSION%-Setup.exe.blockmap not found
+  echo            differential-update metadata is part of the release asset set.
+  goto :PackageFailed
 )
 
 echo.

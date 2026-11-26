@@ -5,7 +5,7 @@ description: "Build and package the custom chatbox installer (version bump, lint
 
 # Chatbox 自定义版本打包 Skill
 
-本 Skill 用于把自定义 chatbox 源码**构建打包成安装包**，终点是 `release/build/Chatbox-<版本>-Setup.exe`。
+本 Skill 用于把自定义 chatbox 源码**构建打包成安装包**，终点是 `dist/Chatbox-<版本>-Setup.exe`（NSIS 合一安装包，内含 x64 + arm64）。
 
 **发布到 GitHub（提交 / tag / Release / 上传产物）已拆到 `chatbox-publish` skill** —— 打完包后走那边。
 
@@ -117,7 +117,7 @@ pnpm run package:all                             # 多平台（需对应平台�
 sh CUSTOMIZATIONS/scripts/manager.sh artifacts   # 看产物
 ```
 
-产物目录：`release/build/`（由 `electron-builder.yml` 的 `directories.output` 决定，不要硬编码）。
+产物目录：自定义脚本统一输出到 `dist/`（通过 `-c.directories.output=dist` 覆盖 electron-builder 默认值；上游 `pnpm run package` 仍用 `release/build/`）。Windows 产出**一个** `dist/Chatbox-<版本>-Setup.exe`（NSIS 合一安装包，内含 x64 + arm64）和对应 `.blockmap`；unpacked 默认构建宿主架构（x64），产出 `dist/win-unpacked/` + `dist/Chatbox-<版本>-portable-win-x64.zip`（额外传 `--arm64` 时才构建 arm64）。`build-setup.bat` 在文件缺失时以非 0 退出，不再"假成功"。
 
 **最小验证**：
 
@@ -167,7 +167,7 @@ node CUSTOMIZATIONS/scripts/publish-release.mjs v<版本> --dry-run
 ## 构建产物目录参考
 
 chatbox 使用 electron-builder，默认输出目录（以实际 electron-builder.yml 配置为准）：
-- Windows: `release/build/` 下的 `.exe` 文件
+- Windows: `dist/` 下的 `.exe` / `.zip` 文件（`release/build/` 为历史/上游路径）
 - macOS: `release/build/` 下的 `.dmg` / `.zip` 文件
 - Linux: `release/build/` 下的 `.AppImage` / `.deb` 文件
 

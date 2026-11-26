@@ -76,13 +76,36 @@ upstream_remote: "https://github.com/chatboxai/chatbox.git"
 | src/shared/defaults.test.ts | （测试文件，无标记） | 008 | shortcuts 键断言补 openThreadHistory（= 'mod+h'） | keep-ours | active |
 | electron-builder.yml | 20260902-002 | 20260902-002 | 移除上游残留 win.signtoolOptions（无签名构建） | merge-manual | active |
 | .gitignore | 20260903-001 | 20260903-001 | 忽略 .zcode/plans/（ZCode 会话本地计划文档） | keep-ours | active |
-| CUSTOMIZATIONS/scripts/（manager.sh、build-unpacked.bat、build-setup.bat、publish-release.mjs、7za-shim.*、init-repo.ps1、list-custom.ps1、check-registry.sh） | （纯自定义目录，逐文件标记非必需） | 20260902-003→003→007→009→20260915-001→002 | 本地操作与打包脚本套件：manager.sh 统一入口；两个 bat 打 unpacked/Setup 包（electron-builder 失败后 15s 退避重试×3，防杀软扫描新 exe 锁文件致 rcedit 失败）；publish-release.mjs 为 gh 不可用时的发布回退（GCM token + GitHub REST API，幂等、流式上传、字节数校验）；7za shim 修 winCodeSign 解压；check-registry 一致性自检 | keep-ours | active |
-| CUSTOMIZATIONS/（README.md、architecture.md、registry.md、docs/pitfalls.md） | （纯自定义目录） | 20260902-005→006→007→20260915-001→002 | 自定义机制（规则/账本）+ AI 协作文档（代码地图/坑点库） | keep-ours | active |
-| AGENTS.md、.agents/skills/* | （纯自定义文件） | 20260902-004→005→006→20260915-001→002 | 会话级硬约束+工作流+skills（merge-upstream/record-change/release 打包；publish 发布，gh 优先 + GCM token 回退，含仓库解析陷阱） | keep-ours | active |
+| CUSTOMIZATIONS/scripts/（manager.sh、build-unpacked.bat、build-setup.bat、publish-release.mjs、7za-shim.*、init-repo.ps1、list-custom.ps1、check-registry.sh） | （纯自定义目录，逐文件标记非必需） | 20260902-003→003→007→009→20260915-001→002→20261126-001→002 | 本地操作与打包脚本套件：manager.sh 统一入口；两个 bat 打 unpacked/Setup 包（electron-builder 失败后 15s 退避重试×3，防杀软扫描新 exe 锁文件致 rcedit 失败）；自定义打包统一输出 `dist/`（`-c.directories.output=dist`），unpacked 另生成 portable zip，Setup 产物缺失时非 0 退出；publish-release.mjs 优先 dist、回退 release/build；7za shim 修 winCodeSign 解压；check-registry 一致性自检 | keep-ours | active |
+| CUSTOMIZATIONS/（README.md、architecture.md、registry.md、docs/pitfalls.md） | （纯自定义目录） | 20260902-005→006→007→20260915-001→002→20261126-001→002 | 自定义机制（规则/账本）+ AI 协作文档（代码地图/坑点库）；README 补充打包规则（输出统一 dist、NSIS 合一安装包、portable zip、产物缺失即失败） | keep-ours | active |
+| AGENTS.md、.agents/skills/* | （纯自定义文件） | 20260902-004→005→006→20260915-001→002→20261126-001→002 | 会话级硬约束+工作流+skills（merge-upstream/record-change/release 打包；publish 发布，gh 优先 + GCM token 回退，含仓库解析陷阱）；打包/发布文档明确自定义脚本输出 dist、Windows 为 x64+arm64 合一 Setup.exe | keep-ours | active |
 
 ---
 
 ## 变更日志
+
+### 2026-11-26 - CUSTOM-20261126-002
+- **功能**：自定义打包脚本输出统一到 `dist/`，并在 unpacked 时生成 portable zip，解决"脚本成功但 dist 下没有产物"的问题
+- **改动文件**：CUSTOMIZATIONS/scripts/build-unpacked.bat、CUSTOMIZATIONS/scripts/build-setup.bat、CUSTOMIZATIONS/scripts/manager.sh、CUSTOMIZATIONS/scripts/publish-release.mjs、CUSTOMIZATIONS/README.md、CUSTOMIZATIONS/docs/pitfalls.md、.agents/skills/chatbox-release/SKILL.md、.agents/skills/chatbox-publish/SKILL.md、CUSTOMIZATIONS/registry.md
+- **详细说明**：
+  - 复现：`build-unpacked.bat` exit 0，产物在 `release/build/win-unpacked/`，`dist/` 不存在；用户按 dist 预期检查时误以为失败
+  - 修复：两个 bat 的 electron-builder 命令加 `-c.directories.output=dist`；输出检查、成功提示改为 dist；unpacked 额外用 `Compress-Archive` 生成 `dist/Chatbox-<版本>-portable-win-<arch>.zip`（默认宿主架构 x64；arm64 需额外传 `--arm64`）
+  - `manager.sh artifacts` 优先展示 dist，并保留 release/build 的历史/上游产物；`publish-release.mjs` 默认优先 dist、回退 release/build
+  - 文档：README/skills 明确"自定义脚本输出 dist；上游 `pnpm run package` 仍用 release/build"
+  - 保留 NSIS 合一台安装包设计（不要给 artifactName 加 `${arch}`）
+- **验证方式**：`build-unpacked.bat --skip-build` 在 `dist/` 生成 `win-unpacked`/`win-arm64-unpacked` 与 `portable-win-*.zip`；`build-setup.bat --skip-build` 在 `dist/` 生成 `Chatbox-<版本>-Setup.exe` + `.blockmap`；`node --check CUSTOMIZATIONS/scripts/publish-release.mjs`；`sh CUSTOMIZATIONS/scripts/check-registry.sh` 全绿
+- **基于上游版本**：v1.23.0 (61191ae7)
+
+### 2026-11-26 - CUSTOM-20261126-001
+- **功能**：修复打包脚本在未生成 Setup 包时仍以 0 退出的问题；补充 Windows「x64+arm64 合一安装包」打包规则
+- **改动文件**：CUSTOMIZATIONS/scripts/build-setup.bat、CUSTOMIZATIONS/scripts/build-unpacked.bat、CUSTOMIZATIONS/README.md、CUSTOMIZATIONS/docs/pitfalls.md、.agents/skills/chatbox-release/SKILL.md、.agents/skills/chatbox-publish/SKILL.md、CUSTOMIZATIONS/registry.md
+- **详细说明**：
+  - 审查结论：`win.target` 同时配置 x64/arm64 时，electron-builder 默认产出一个**合一**安装包 `Chatbox-<版本>-Setup.exe`（构建日志 `archs=x64, arm64`，约 235MB）；原 `artifactName` 不含 `${arch}` 是合理设计，并非 x64/arm64 互相覆盖
+  - 真正的问题：`build-setup.bat` 在预期 Setup.exe 缺失时只打印 `[WARN]` 仍 `exit 0`；`build-unpacked.bat` 在两个目录都缺失时同样 `exit 0`。现改为打印 `[FAILED]` 并 `exit 1`
+  - 文档：README 增加「打包规则」（输出目录、合一安装包、产物校验、发布/清理）；release/publish skills 明确只发布合一 Setup + blockmap；说明不要给 `win.artifactName` 加 `${arch}`（会额外生成按架构安装包，改变发布资产集）
+  - 保留 `electron-builder.yml` 原 `artifactName`（不加 `${arch}`）
+- **验证方式**：`node --check CUSTOMIZATIONS/scripts/publish-release.mjs`；原配置在独立输出目录 `release/build-verify-orig` 构建，只产出 `Chatbox-1.23.0-custom.3-Setup.exe`（235MB，日志 `archs=x64, arm64`）+ `.blockmap`；临时给 `artifactName` 加 `${arch}` 的对照构建（`release/build-verify`）才额外出现 `Setup-x64.exe`/`Setup-arm64.exe`；历史 `release/build/Chatbox-1.23.0-custom.3-Setup.exe` 与 `alpha.yml`（单文件、235MB）一致；`sh CUSTOMIZATIONS/scripts/check-registry.sh` 全绿
+- **基于上游版本**：v1.23.0 (61191ae7)
 
 ### 2026-09-15 - CUSTOM-20260915-002
 - **功能**：发布链路改用 gh CLI（gh 安装确认 + 修正"默认认上游仓库"的危险默认 + 两个 skill 改 gh 优先）

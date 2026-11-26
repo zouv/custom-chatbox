@@ -153,3 +153,21 @@
   - fork 仓库里用 gh，"当前仓库"是 **gh 自己算出来的**，不等于 git 当前目录对应的 origin；凡是写操作的 gh 命令，先用 `gh repo view --json nameWithOwner` 确认目标；
   - 排查"东西明明在却找不到"类问题：先确认工具查的是不是同一个目标（本例中 API 看得到、gh 看不到，差异就在仓库解析）。
 - **验证**：`gh repo set-default` 后 `gh repo view --json nameWithOwner` 输出 `zouv/custom-chatbox`，`gh release view v1.23.0-custom.3` 正常列出 title/tag/author 与两个资产。
+
+## 14. 多架构 NSIS 默认产出合一安装包——别误判为「互相覆盖」
+
+- **日期**：2026-11-26
+- **现象**：`win.target` 同时配置 x64 与 arm64，`release/build` 里只有一个 `Chatbox-<版本>-Setup.exe`；`win-unpacked/` 和 `win-arm64-unpacked/` 都在，很容易误判为两个架构写了同名文件、后构建的覆盖先构建的。若给 `win.artifactName` 加上 `${arch}`，构建会额外产出 `Setup-x64.exe` / `Setup-arm64.exe`，发布资产从 1 个变成 3 个（体积接近翻倍）。
+- **根因**：electron-builder 对多架构 NSIS 目标会构建一个**合一安装包**（构建日志 `archs=x64, arm64`），`artifactName` 不含 `${arch}` 时它就是唯一产物；加 `${arch}` 会同时启用按架构输出。历史 `alpha.yml` 只记录一个 235MB 文件、release notes 也写「x64+arm64 合一安装包」，都说明这是设计行为。
+- **解法**：保持 `artifactName: ${productName}-${version}-Setup.${ext}`；用构建日志的 `archs=`、`alpha.yml` 的 `files`、产物大小（合一约 235MB，单架构约 117/119MB）判断是否合一。打包脚本在预期 `Setup.exe` 缺失时必须 `exit 1`（本次已修）。
+- **教训**：看到"只有一个多架构安装包"先看日志 `archs=` 和 `alpha.yml`，不要凭文件名猜覆盖；不要为了"修复"而改变已发布的资产形态。
+- **验证**：原配置在独立输出目录 `release/build-verify-orig` 构建，只生成一个 `Chatbox-1.23.0-custom.3-Setup.exe`（235MB，日志 `archs=x64, arm64`）+ `.blockmap`，没有按架构文件；临时给 `artifactName` 加 `${arch}` 的对照构建（`release/build-verify`）才额外生成 `Setup-x64.exe` / `Setup-arm64.exe`。历史 `release/build` 与 `alpha.yml` 也一致。
+
+## 15. 打包脚本成功但 `dist/` 下没有产物——输出目录与用户预期不一致
+
+- **日期**：2026-11-26
+- **现象**：执行 `build-unpacked.bat` 退出码 0，但 `dist/` 目录不存在；产物实际在 `release/build/win-unpacked/`。用户按 `dist/` 检查时误以为打包失败。
+- **根因**：electron-builder 默认 `directories.output=release/build`，自定义脚本没有覆盖；成功提示也只打印 `release/build` 路径，造成"脚本成功但 dist 没东西"。
+- **解法**：两个自定义 bat 的 electron-builder 命令加 `-c.directories.output=dist`；输出检查/成功提示/`manager.sh artifacts`/`publish-release.mjs` 统一优先 `dist/`；unpacked 额外生成 `dist/Chatbox-<版本>-portable-win-<arch>.zip`；README/skills 写明"自定义脚本输出 dist，上游 `pnpm run package` 仍用 release/build"。
+- **教训**：用户面向的"打包目录"必须与工具内部输出目录一致；脚本成功时必须打印最终产物绝对路径，并在预期目录做存在性校验，不能只看 electron-builder 的退出码。
+- **验证**：`build-unpacked.bat --skip-build` 在 `dist/` 生成 `win-unpacked`（x64，默认宿主架构）与 `portable-win-x64.zip`；`build-setup.bat --skip-build` 在 `dist/` 生成 `Chatbox-<版本>-Setup.exe` + `.blockmap`。

@@ -11,7 +11,7 @@ description: "Publish a built custom chatbox installer to GitHub Releases (versi
 
 | Skill | 职责 | 起点 → 终点 |
 |---|---|---|
-| `chatbox-release` | 从源码到安装包 | 干净工作区 → `release/build/Chatbox-<版本>-Setup.exe` |
+| `chatbox-release` | 从源码到安装包 | 干净工作区 → `dist/Chatbox-<版本>-Setup.exe`（NSIS 合一安装包，x64+arm64） |
 | **`chatbox-publish`（本 skill）** | 从安装包到 GitHub | 安装包 + release notes → GitHub Release（含 tag） |
 
 先按 `chatbox-release` 打出包，再回到本 skill 发布。若安装包已存在（`sh CUSTOMIZATIONS/scripts/manager.sh artifacts` 能看到），可跳过 chatbox-release。
@@ -40,8 +40,8 @@ git push origin v1.23.0-custom.N
 
 # 4) 发布（脚本幂等，失败可直接重跑）
 gh release create v1.23.0-custom.N \
-  release/build/Chatbox-1.23.0-custom.N-Setup.exe \
-  release/build/Chatbox-1.23.0-custom.N-Setup.exe.blockmap \
+  dist/Chatbox-1.23.0-custom.N-Setup.exe \
+  dist/Chatbox-1.23.0-custom.N-Setup.exe.blockmap \
   --title v1.23.0-custom.N \
   --notes-file CUSTOMIZATIONS/release-notes/v1.23.0-custom.N.md \
   --target custom/main \
@@ -101,8 +101,8 @@ release notes 落到 `CUSTOMIZATIONS/release-notes/v1.23.0-custom.N.md`（随仓
 
 ```bash
 gh release create v1.23.0-custom.N \
-  release/build/Chatbox-1.23.0-custom.N-Setup.exe \
-  release/build/Chatbox-1.23.0-custom.N-Setup.exe.blockmap \
+  dist/Chatbox-1.23.0-custom.N-Setup.exe \
+  dist/Chatbox-1.23.0-custom.N-Setup.exe.blockmap \
   --title v1.23.0-custom.N \
   --notes-file CUSTOMIZATIONS/release-notes/v1.23.0-custom.N.md \
   --target custom/main \
@@ -113,7 +113,7 @@ gh release create v1.23.0-custom.N \
 - 补传漏掉的产物：`gh release upload v1.23.0-custom.N <file>`
 - 发布前后核对：`gh release view v1.23.0-custom.N`、`gh release list`
 
-**回退方案**：gh 不可用时用 `node CUSTOMIZATIONS/scripts/publish-release.mjs v1.23.0-custom.N`——从 GCM 取 token → 查 release（有则复用/无则创建，正文用 release notes 文件）→ 逐个上传产物（同名旧资产先删，保证可重跑）→ 校验远端字节数与本地一致。默认上传 `release/build/Chatbox-<版本>-Setup.exe` 与其 `.blockmap`；可用 `--asset` / `--notes` / `--repo` 覆盖，`--dry-run` 先干跑校验。
+**回退方案**：gh 不可用时用 `node CUSTOMIZATIONS/scripts/publish-release.mjs v1.23.0-custom.N`——从 GCM 取 token → 查 release（有则复用/无则创建，正文用 release notes 文件）→ 逐个上传产物（同名旧资产先删，保证可重跑）→ 校验远端字节数与本地一致。默认优先上传 `dist/Chatbox-<版本>-Setup.exe` 与其 `.blockmap`（不存在时回退 `release/build/`）；可用 `--asset` / `--notes` / `--repo` 覆盖，`--dry-run` 先干跑校验。
 
 ### 5. 验证
 

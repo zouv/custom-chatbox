@@ -11,12 +11,14 @@
  *   node CUSTOMIZATIONS/scripts/publish-release.mjs v1.23.0-custom.3 --dry-run
  *   node CUSTOMIZATIONS/scripts/publish-release.mjs v1.23.0-custom.3 \
  *     --notes CUSTOMIZATIONS/release-notes/v1.23.0-custom.3.md \
- *     --asset release/build/Chatbox-1.23.0-custom.3-Setup.exe \
- *     --asset release/build/Chatbox-1.23.0-custom.3-Setup.exe.blockmap
+ *     --asset dist/Chatbox-1.23.0-custom.3-Setup.exe \
+ *     --asset dist/Chatbox-1.23.0-custom.3-Setup.exe.blockmap
  *
  * 默认值：
  *   --notes   CUSTOMIZATIONS/release-notes/<version>.md
- *   --asset   release/build/Chatbox-<version 去掉 v>-Setup.exe 及其 .blockmap
+ *   --asset   优先 dist/Chatbox-<version>-Setup.exe 及 .blockmap，
+ *             回退 release/build/Chatbox-<version>-Setup.exe（历史/上游产物）
+ *             （NSIS 合一安装包，内含 x64 + arm64）
  *   --repo    从 `git remote get-url origin` 推导（支持 https / ssh 两种写法）
  *
  * 退出码：0 成功；1 失败；2 参数错误
@@ -64,14 +66,26 @@ const repo = resolveRepo()
 
 const notesFile = path.resolve(REPO_ROOT, typeof flags.notes === 'string' ? flags.notes : `CUSTOMIZATIONS/release-notes/${version}.md`)
 
+function firstExisting(paths) {
+  return paths.find((p) => fs.existsSync(path.resolve(REPO_ROOT, p)))
+}
+
+const defaultSetup = firstExisting([
+  `dist/Chatbox-${appVersion}-Setup.exe`,
+  `release/build/Chatbox-${appVersion}-Setup.exe`,
+])
+
 const assetPaths = (
   assets.length
     ? assets
-    : [
-        `release/build/Chatbox-${appVersion}-Setup.exe`,
-        `release/build/Chatbox-${appVersion}-Setup.exe.blockmap`,
-      ]
+    : defaultSetup
+      ? [defaultSetup, `${defaultSetup}.blockmap`]
+      : []
 ).map((p) => path.resolve(REPO_ROOT, p))
+
+if (!assetPaths.length) {
+  die(`未找到 v${appVersion} 的安装包：dist/ 或 release/build/ 下的 Chatbox-${appVersion}-Setup.exe（先跑 sh CUSTOMIZATIONS/scripts/manager.sh setup）`)
+}
 
 const targetCommitish = typeof flags.target === 'string' ? flags.target : 'custom/main'
 const isPrerelease = Boolean(flags.prerelease)

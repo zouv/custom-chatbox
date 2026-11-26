@@ -4,8 +4,8 @@ setlocal
 
 rem ============================================================
 rem  chatbox-custom - build unpacked (portable) package
-rem  Output: release\build\win-unpacked\ (win-x64)
-rem          release\build\win-arm64-unpacked\ (if configured)
+rem  Output: dist\win-unpacked\ (win-x64) + dist\win-arm64-unpacked\ (if configured)
+rem          dist\Chatbox-<version>-portable-win-<arch>.zip
 rem  Usage:
 rem    build-unpacked.bat            build + electron-builder --dir
 rem    build-unpacked.bat --skip-build   skip pnpm build, package existing output
@@ -30,9 +30,15 @@ shift
 goto :ParseArgs
 :ArgsDone
 
+for /f "usebackq delims=" %%V in (`powershell -NoProfile -Command "(Get-Content -Raw 'release\app\package.json' | ConvertFrom-Json).version"`) do set "APP_VERSION=%%V"
+if "%APP_VERSION%"=="" (
+  echo [ERROR] Could not read version from release\app\package.json.
+  goto :VersionFailed
+)
+
 echo ============================================================
 echo  Build unpacked ^| project : %CD%
-echo                     output : release\build\win-unpacked\
+echo                     output : dist\win-unpacked\ + portable zip
 echo                     mode   : electron-builder --dir
 echo ============================================================
 
@@ -83,7 +89,9 @@ rem "Unable to commit changes". electron-builder's 3 quick retries fall inside
 rem the scan window, so retry the whole builder run with a backoff instead.
 set "EB_TRIES=0"
 :PackageRun
-call npx cross-env UPDATE_CHANNEL=alpha electron-builder build --publish never --dir --win %EXTRA_ARGS%
+rem --dir builds the host architecture (x64) by default; pass --arm64 via
+rem EXTRA_ARGS if an arm64 unpacked directory is also required.
+call npx cross-env UPDATE_CHANNEL=alpha electron-builder build --publish never --dir --win -c.directories.output=dist %EXTRA_ARGS%
 if not errorlevel 1 goto :PackageDone
 set /a EB_TRIES+=1
 if %EB_TRIES% GEQ 3 goto :PackageFailed
@@ -96,19 +104,55 @@ echo.
 echo ============================================================
 echo  Output:
 echo ============================================================
-if exist "release\build\win-unpacked\Chatbox.exe" (
-  echo   win-unpacked : %CD%\release\build\win-unpacked\Chatbox.exe
+set "FOUND=0"
+if exist "dist\win-unpacked\Chatbox.exe" (
+  set "FOUND=1"
+  echo   win-unpacked : %CD%\dist\win-unpacked\Chatbox.exe
 ) else (
-  echo   [WARN] release\build\win-unpacked\Chatbox.exe not found
+  echo   [WARN] dist\win-unpacked\Chatbox.exe not found
 )
-if exist "release\build\win-arm64-unpacked" (
-  echo   win-arm64-unpacked : %CD%\release\build\win-arm64-unpacked\
+if exist "dist\win-arm64-unpacked\Chatbox.exe" (
+  set "FOUND=1"
+  echo   win-arm64-unpacked : %CD%\dist\win-arm64-unpacked\Chatbox.exe
+)
+if "%FOUND%"=="0" (
+  echo.
+  echo [FAILED] No unpacked output was produced under dist.
+  echo          Check electron-builder output above and the win target in electron-builder.yml.
+  goto :PackageFailed
+)
+
+if exist "dist\win-unpacked\Chatbox.exe" (
+  if exist "dist\Chatbox-%APP_VERSION%-portable-win-x64.zip" del /F /Q "dist\Chatbox-%APP_VERSION%-portable-win-x64.zip"
+  echo [PACK] Creating dist\Chatbox-%APP_VERSION%-portable-win-x64.zip
+  powershell -NoProfile -Command "Compress-Archive -Path 'dist\win-unpacked\*' -DestinationPath 'dist\Chatbox-%APP_VERSION%-portable-win-x64.zip' -Force"
+  if errorlevel 1 (
+    echo [FAILED] Could not create dist\Chatbox-%APP_VERSION%-portable-win-x64.zip
+    goto :PackageFailed
+  )
+  echo   portable-x64 : %CD%\dist\Chatbox-%APP_VERSION%-portable-win-x64.zip
+)
+if exist "dist\win-arm64-unpacked\Chatbox.exe" (
+  if exist "dist\Chatbox-%APP_VERSION%-portable-win-arm64.zip" del /F /Q "dist\Chatbox-%APP_VERSION%-portable-win-arm64.zip"
+  echo [PACK] Creating dist\Chatbox-%APP_VERSION%-portable-win-arm64.zip
+  powershell -NoProfile -Command "Compress-Archive -Path 'dist\win-arm64-unpacked\*' -DestinationPath 'dist\Chatbox-%APP_VERSION%-portable-win-arm64.zip' -Force"
+  if errorlevel 1 (
+    echo [FAILED] Could not create dist\Chatbox-%APP_VERSION%-portable-win-arm64.zip
+    goto :PackageFailed
+  )
+  echo   portable-arm64 : %CD%\dist\Chatbox-%APP_VERSION%-portable-win-arm64.zip
 )
 
 echo.
 echo [SUCCESS] unpacked build finished.
 popd
 exit /b 0
+
+:VersionFailed
+echo.
+echo [FAILED] Could not determine the application version.
+popd
+exit /b 1
 
 :NoPnpm
 echo [ERROR] pnpm CLI not found. Install Node.js 20-22 and pnpm first.
