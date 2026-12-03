@@ -237,7 +237,7 @@
     "javascript-obfuscator": "^4.0.2",
     "jotai": "^2.1.0",
     "jotai-immer": "^0.4.1",
-    "jotai-optics": "^0.3.0",
+    "jotai-optics": "^0.4.0",
     "js-base64": "^3.7.7",
     "js-tiktoken": "^1.0.7",
     "jsdom": "^26.1.0",
