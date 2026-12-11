@@ -244,7 +244,7 @@
     "jotai-optics": "^0.3.0",
     "js-base64": "^3.7.7",
     "js-tiktoken": "^1.0.7",
-    "jsdom": "^26.1.0",
+    "jsdom": "^31.0.1",
     "lint-staged": "^16.1.2",
     "localforage": "^1.10.0",
     "lucide-react": "^0.419.0",
