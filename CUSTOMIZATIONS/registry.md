@@ -1,10 +1,10 @@
 ---
 current_upstream_version: "v1.24.4"
 current_upstream_commit: "75bb9355f826f9070ff5c53527674aab93eb8b9f"
-custom_version: "1.24.4-custom.0"
+custom_version: "1.24.4-custom.1"
 last_merge_date: "2026-12-11"
-last_release_version: "v1.23.0-custom.3"
-last_release_date: "2026-09-15"
+last_release_version: "v1.24.4-custom.1"
+last_release_date: "2026-12-11"
 vendor_branch: "vendor/v1.24.x"
 upstream_remote: "https://github.com/chatboxai/chatbox.git"
 ---
@@ -99,6 +99,13 @@ upstream_remote: "https://github.com/chatboxai/chatbox.git"
 ---
 
 ## 变更日志
+
+### 2026-12-11 - CUSTOM-20261211-005
+- **功能**：发布 `v1.24.4-custom.1`
+- **改动文件**：`package.json`、`release/app/package.json`、`CUSTOMIZATIONS/registry.md`、`CUSTOMIZATIONS/release-notes/v1.24.4-custom.1.md`
+- **详细说明**：版本号由 `1.24.4-custom.0` 提升为 `1.24.4-custom.1`；registry frontmatter 同步 `custom_version` / `last_release_version` / `last_release_date`；release notes 归档本版新增（MCP 联网搜索、禁用官方更新）、v1.24.4 上游同步、打包修复与已知问题
+- **验证方式**：`pnpm run check` 0 错误；`pnpm run lint` 108 errors 与上游 v1.24.4 基线一致；全量测试 8702 passed / 36 个环境敏感失败（修复了 tr locale 缺键与 useShortcut test mock 后）；`manager.sh setup` 产物 FileVersion `1.24.4-custom.1`
+- **基于上游版本**：v1.24.4 (75bb9355)
 
 ### 2026-12-11 - CUSTOM-20261211-004
 - **功能**：在自定义构建中屏蔽官方自动更新，停止「关于与更新」页面出现官方 1.25.x 自动下载
