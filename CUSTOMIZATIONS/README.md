@@ -119,6 +119,8 @@ node ./CUSTOMIZATIONS/scripts/publish-release.mjs v1.23.0-custom.N
 - **Windows 安装包是单个「合一」安装包**：`dist/Chatbox-<版本>-Setup.exe`（内含 x64 + arm64 两套负载）+ 同名 `.blockmap`。`electron-builder.yml` 的 `win.artifactName` 保持 `${productName}-${version}-Setup.${ext}`，**不要**加 `${arch}`；多架构目标下 electron-builder 会生成合一安装包（日志 `archs=x64, arm64`），加 `${arch}` 会额外产出按架构安装包，改变发布资产集。
 - **免安装目录包**：`dist/win-unpacked/`（x64，`--dir` 默认构建宿主架构）与 `dist/win-arm64-unpacked/`（额外传 `--arm64` 时），同时生成 `dist/Chatbox-<版本>-portable-win-<arch>.zip`。
 - **构建入口**：优先用 `manager.sh setup` / `manager.sh unpacked`（内置 7za shim 检查、结束运行中的 Chatbox、electron-builder 失败后 15s 退避重试×3）。`setup` 在预期的 `dist/...-Setup.exe` 或 `.blockmap` 缺失时以非 0 退出；`unpacked` 在 `dist/` 下没有任何 unpacked 输出时以非 0 退出。
+- **旧产物清理**：两个 bat 在打包前删除 `dist/win-unpacked`、`dist/win-arm64-unpacked` 与同版本 Setup.exe/blockmap。否则 electron-builder 失败时，上一轮的旧产物会让脚本误报成功（CUSTOM-20261211-003）。
+- **npm registry**：根 `.npmrc` 必须显式配置 `registry=`（如 `https://registry.npmjs.org/`）。上游 v1.24.4 的 `ensure-app-deps` 会读取该值执行 `npm ci`；缺失会直接中止打包。
 - **发布**：`publish-release.mjs` 默认优先使用 `dist/Chatbox-<版本>-Setup.exe`，不存在时回退 `release/build/`；只上传合一的 `Setup.exe` 与其 `.blockmap`。未签名产物可能触发 SmartScreen 提示。
 - **版本源**：`package.json` 与 `release/app/package.json` 同步修改；产物名来自 `release/app/package.json` 的 version。
 - **清理**：`manager.sh clean` 删除 `dist/`、`release/build/`、`out/` 等构建产物；发布前不要手动清理已打好的包。

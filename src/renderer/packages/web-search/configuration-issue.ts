@@ -6,6 +6,11 @@ type WebSearchConfiguration = {
   bochaApiKey?: string
   queritApiKey?: string
   searxngBaseUrl?: string
+  // [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP search backend
+  mcpServerId?: string
+  mcpToolName?: string
+  mcpServerIds?: readonly string[]
+  // [CUSTOM-END] CUSTOM-20261211-002
 }
 
 export type WebSearchConfigurationIssue =
@@ -14,6 +19,10 @@ export type WebSearchConfigurationIssue =
   | 'bocha-api-key'
   | 'querit-api-key'
   | 'searxng-instance'
+  // [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP search backend
+  | 'mcp-server'
+  | 'mcp-tool'
+// [CUSTOM-END] CUSTOM-20261211-002
 
 export function getWebSearchConfigurationIssue(
   configuration: WebSearchConfiguration,
@@ -32,5 +41,14 @@ export function getWebSearchConfigurationIssue(
       return configuration.searxngBaseUrl?.trim() ? null : 'searxng-instance'
     case 'bing':
       return null
+    // [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP search backend
+    case 'mcp': {
+      const serverId = configuration.mcpServerId?.trim()
+      if (!serverId) return 'mcp-server'
+      if (configuration.mcpServerIds && !configuration.mcpServerIds.includes(serverId)) return 'mcp-server'
+      if (!configuration.mcpToolName?.trim()) return 'mcp-tool'
+      return null
+    }
+    // [CUSTOM-END] CUSTOM-20261211-002
   }
 }

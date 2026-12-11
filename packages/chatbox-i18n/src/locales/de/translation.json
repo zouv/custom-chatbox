@@ -2007,5 +2007,17 @@
   "Chatbox AI license missing for signed-out user": "<strong>Bitte melden Sie sich an</strong><br/>Sie verwenden ein von Chatbox AI bereitgestelltes Modell. Melden Sie sich an, um es sofort zu nutzen.<br/><OpenChatboxLoginButton>Bei Chatbox AI anmelden</OpenChatboxLoginButton>",
   "Chatbox AI license missing for signed-in user": "<strong>Kein Chatbox-AI-Konto</strong><br/>Sie verwenden ein Chatbox-AI-Modell. Holen Sie sich den kostenlosen Tarif, um es sofort zu nutzen.<br/><OpenClaimFreePlanButton>Kostenlosen Tarif erhalten</OpenClaimFreePlanButton>",
   "Chatbox AI manual license not found": "<strong>Chatbox AI-Lizenz nicht gefunden</strong><br/>Prüfen Sie den manuell eingegebenen Chatbox AI-Lizenzschlüssel und versuchen Sie es erneut.<br/><OpenManualLicenseButton>Lizenzschlüssel erneut eingeben</OpenManualLicenseButton>",
-  "After claiming your free plan, open Chatbox AI settings to activate it": "Öffnen Sie nach dem Erhalt des kostenlosen Tarifs die <OpenChatboxSettingsButton>Chatbox AI-Einstellungen</OpenChatboxSettingsButton>, um ihn zu aktivieren."
+  "After claiming your free plan, open Chatbox AI settings to activate it": "Öffnen Sie nach dem Erhalt des kostenlosen Tarifs die <OpenChatboxSettingsButton>Chatbox AI-Einstellungen</OpenChatboxSettingsButton>, um ihn zu aktivieren.",
+  "MCP Search": "MCP-Suche",
+  "MCP Server": "MCP-Server",
+  "MCP Tool": "MCP-Werkzeug",
+  "Search Query Argument": "Suchabfrage-Argument",
+  "The MCP tool parameter that receives the search query.": "Der MCP-Werkzeugparameter, der die Suchabfrage erhält.",
+  "Choose an enabled MCP server that exposes a search tool.": "Wählen Sie einen aktivierten MCP-Server, der ein Suchwerkzeug bereitstellt.",
+  "The MCP tool that performs the web search.": "Das MCP-Werkzeug, das die Websuche ausführt.",
+  "Select a server": "Server auswählen",
+  "Select a tool": "Werkzeug auswählen",
+  "Enable the selected server in MCP settings first.": "Aktivieren Sie zuerst den ausgewählten Server in den MCP-Einstellungen.",
+  "disabled": "deaktiviert",
+  "Custom build": "Benutzerdefinierter Build"
 }

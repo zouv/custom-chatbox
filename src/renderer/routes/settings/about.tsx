@@ -1,4 +1,4 @@
-import { Button, Flex, Image } from '@mantine/core'
+import { Button, Flex, Image, Text } from '@mantine/core'
 import { IconChevronRight } from '@tabler/icons-react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -24,6 +24,9 @@ export function RouteComponent() {
   const betaUpdate = useSettingsStore((s) => s.betaUpdate)
   const setSettings = useSettingsStore((s) => s.setSettings)
   const hasVersion = /\d/.test(version.version)
+  // [CUSTOM-BEGIN] CUSTOM-20261211-004 - custom builds must not offer official updates
+  const customBuild = version.version.includes('-custom.')
+  // [CUSTOM-END] CUSTOM-20261211-004
 
   return (
     <SettingsPage title={t('About & Updates')} description={t('Version, updates and startup behavior.')}>
@@ -36,7 +39,17 @@ export function RouteComponent() {
               <span>Chatbox{hasVersion ? ` ${version.version}` : ''}</span>
             </Flex>
           }
-          control={<UpdateSection language={language} needCheckUpdate={version.needCheckUpdate} />}
+          control={
+            // [CUSTOM-BEGIN] CUSTOM-20261211-004 - hide the official update UI for custom builds
+            customBuild ? (
+              <Text size="xs" c="chatbox-tertiary">
+                {t('Custom build')}
+              </Text>
+            ) : (
+              <UpdateSection language={language} needCheckUpdate={version.needCheckUpdate} />
+            )
+            // [CUSTOM-END] CUSTOM-20261211-004
+          }
         />
         <SettingRow
           id="about-chatbox"
@@ -64,19 +77,25 @@ export function RouteComponent() {
             checked={autoLaunch}
             onChange={(checked) => setSettings({ autoLaunch: checked })}
           />
-          <SettingSwitchRow
-            id="auto-update"
-            label={t('Automatic updates')}
-            checked={autoUpdate}
-            onChange={(checked) => setSettings({ autoUpdate: checked })}
-          />
-          <SettingSwitchRow
-            id="beta-update"
-            label={t('Beta updates')}
-            description={t('Get new features earlier; beta builds may be less stable.')}
-            checked={betaUpdate}
-            onChange={(checked) => setSettings({ betaUpdate: checked })}
-          />
+          {/* [CUSTOM-BEGIN] CUSTOM-20261211-004 - official update switches are inert for custom builds */}
+          {!customBuild && (
+            <>
+              <SettingSwitchRow
+                id="auto-update"
+                label={t('Automatic updates')}
+                checked={autoUpdate}
+                onChange={(checked) => setSettings({ autoUpdate: checked })}
+              />
+              <SettingSwitchRow
+                id="beta-update"
+                label={t('Beta updates')}
+                description={t('Get new features earlier; beta builds may be less stable.')}
+                checked={betaUpdate}
+                onChange={(checked) => setSettings({ betaUpdate: checked })}
+              />
+            </>
+          )}
+          {/* [CUSTOM-END] CUSTOM-20261211-004 */}
         </SettingsSection>
       )}
     </SettingsPage>

@@ -113,7 +113,7 @@ for doc in "${!DOC_FILES[@]}"; do
 done
 # 聚合行抽查一条成员文件是否含标记
 for doc in "${!DOC_FILES[@]}"; do
-  if [[ "$doc" == *"（14 个）"* ]]; then
+  if [[ "$doc" == *"（15 个）"* ]]; then
     sample="${PROJECT_ROOT}/packages/chatbox-i18n/src/locales/zh-Hans/translation.json"
     if ! grep -q "Auto-Name New Topics" "$sample" 2>/dev/null; then
       echo "  [I18N-KEY-MISSING] zh-Hans/translation.json 缺 Auto-Name 键"

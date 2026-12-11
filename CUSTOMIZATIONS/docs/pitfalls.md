@@ -171,3 +171,27 @@
 - **解法**：两个自定义 bat 的 electron-builder 命令加 `-c.directories.output=dist`；输出检查/成功提示/`manager.sh artifacts`/`publish-release.mjs` 统一优先 `dist/`；unpacked 额外生成 `dist/Chatbox-<版本>-portable-win-<arch>.zip`；README/skills 写明"自定义脚本输出 dist，上游 `pnpm run package` 仍用 release/build"。
 - **教训**：用户面向的"打包目录"必须与工具内部输出目录一致；脚本成功时必须打印最终产物绝对路径，并在预期目录做存在性校验，不能只看 electron-builder 的退出码。
 - **验证**：`build-unpacked.bat --skip-build` 在 `dist/` 生成 `win-unpacked`（x64，默认宿主架构）与 `portable-win-x64.zip`；`build-setup.bat --skip-build` 在 `dist/` 生成 `Chatbox-<版本>-Setup.exe` + `.blockmap`。
+
+## 16. v1.24.4 打包必失败：release/app 被移出 pnpm workspace + .npmrc 缺 registry + 旧产物假成功
+
+- **日期**：2026-12-11（CUSTOM-20261211-003）
+- **现象**：合并到上游 v1.24.4 后执行 `build-unpacked.bat`，electron-builder 连续 3 次失败：
+  1. `[ensure-app-deps] workspace .npmrc must configure a default registry`；
+  2. 补上 registry 后变成 `[ensure-app-deps] pnpm list returned no production dependencies`；
+  3. 更隐蔽的是：即使 3 次都失败，脚本仍打印 `[SUCCESS]`，因为 `dist\win-unpacked\Chatbox.exe` 是上一次 v1.23 构建留下的旧产物，被脚本当成本次结果压缩成 zip。
+- **根因**：
+  1. 上游 commit `99285c7f` 把 `release/app` 从 `pnpm-workspace.yaml` 移除（同时移除了 `.`），但 `.erb/scripts/ensure-app-deps.cjs` 仍在该目录跑 `pnpm list --lockfile-only`。release/app 不再是 workspace importer，pnpm 返回空依赖树，脚本按设计 fail-closed。
+  2. 同一提交让 `ensure-app-deps` 从 workspace `.npmrc` 读取 `registry=`，本仓库 `.npmrc` 没有该行。
+  3. 自定义 bat 的产物校验只看文件是否存在，没有先清掉旧产物；builder 失败时旧文件仍在，导致假成功。
+  4. 重试等待用的 `timeout /t 15` 在 Git Bash/MSYS 环境下解析到 GNU `timeout`，报 `invalid time interval '/t'`。
+- **解法**：
+  1. `.npmrc` 增加 `registry=https://registry.npmjs.org/`（按团队镜像可改）；`ensure-app-deps.cjs` 同时兜底：文件缺失或没有 `registry=` 时回退官方源并告警，避免再次被 `.npmrc` 状态卡住；
+  2. `ensure-app-deps.cjs` 在 pnpm 树为空时回退：解析根 `pnpm-lock.yaml` 的 `packages`/`snapshots` 版本集合，校验 `release/app/package-lock.json` 的非 dev 包版本；不匹配仍报错（没有放弃版本对齐检查）；
+  3. 两个 bat 在打包前删除旧 `dist\win-unpacked` / `dist\win-arm64-unpacked` / 同版本 Setup.exe + blockmap；
+  4. 重试等待改为 `%SystemRoot%\System32\timeout.exe`。
+  - 没有选择把 `release/app` 重新加回 workspace：那样 `pnpm install` 会执行它的 `postinstall`，本机 `electron-rebuild` 找不到 electron 版本直接失败，影响日常安装。
+- **教训**：
+  - 上游「打包成功」不代表本仓库能打包；workspace 成员变更会和 `ensure-app-deps` 的假设强耦合，合并后必须真实跑一次打包；
+  - 产物校验必须先清理旧目录/旧文件，否则"失败但旧产物还在"会伪装成成功；
+  - Windows bat 调用的命令可能被 Git Bash 的同名 Unix 命令抢占（`timeout`、`find`），关键系统命令写绝对路径更稳。
+- **验证**：`build-unpacked.bat --skip-build` 端到端成功；`dist\win-unpacked\Chatbox.exe` FileVersion `1.24.4-custom.0`；`dist\Chatbox-1.24.4-custom.0-portable-win-x64.zip` 生成；回退校验单独调用输出 `FALLBACK_OK`。

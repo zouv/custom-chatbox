@@ -43,6 +43,11 @@ abstract class WebSearch {
 
   supportsParseLink = false
 
+  // [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP results may be full answers; keep more context
+  /** Maximum snippet length the executor keeps for this provider. */
+  snippetMaxLength = 150
+  // [CUSTOM-END] CUSTOM-20261211-002
+
   /**
    * Parse/extract readable content from a URL.
    * Override in subclasses that support this capability.

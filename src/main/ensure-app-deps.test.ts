@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 interface EnsureAppDepsModule {
   getProjectRegistry: (projectDir: string, options?: { readNpmrc?: (projectDir: string) => string }) => string
@@ -23,13 +23,30 @@ describe('ensure-app-deps registry', () => {
     ).toBe('https://registry.npmjs.org/')
   })
 
-  test('fails when the effective registry is empty', () => {
-    expect(() =>
+  // [CUSTOM-BEGIN] CUSTOM-20261211-003 - fall back instead of blocking custom packaging
+  test('falls back to the public registry when the effective registry is empty', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(
       getProjectRegistry('/workspace', {
         readNpmrc: () => 'auto-install-peers=true\n',
       })
-    ).toThrow('[ensure-app-deps] workspace .npmrc must configure a default registry')
+    ).toBe('https://registry.npmjs.org/')
+    expect(warn).toHaveBeenCalled()
+    warn.mockRestore()
   })
+
+  test('falls back when the workspace .npmrc is missing', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(
+      getProjectRegistry('/workspace', {
+        readNpmrc: () => {
+          throw new Error('ENOENT')
+        },
+      })
+    ).toBe('https://registry.npmjs.org/')
+    warn.mockRestore()
+  })
+  // [CUSTOM-END] CUSTOM-20261211-003
 
   test('keeps the release lockfile switchable by the configured registry', () => {
     const lockfile = fs.readFileSync(new URL('../../release/app/package-lock.json', import.meta.url), 'utf8')

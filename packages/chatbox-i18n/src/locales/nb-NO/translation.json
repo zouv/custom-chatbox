@@ -2007,5 +2007,17 @@
   "Chatbox AI license missing for signed-out user": "<strong>Logg inn</strong><br/>Du bruker en modell levert av Chatbox AI. Logg inn for å begynne å bruke den med én gang.<br/><OpenChatboxLoginButton>Logg inn på Chatbox AI</OpenChatboxLoginButton>",
   "Chatbox AI license missing for signed-in user": "<strong>Ingen Chatbox AI-konto</strong><br/>Du bruker en Chatbox AI-modell. Hent gratisabonnementet for å begynne å bruke den med én gang.<br/><OpenClaimFreePlanButton>Hent gratisabonnementet</OpenClaimFreePlanButton>",
   "Chatbox AI manual license not found": "<strong>Fant ikke Chatbox AI-lisensen</strong><br/>Kontroller Chatbox AI-lisensnøkkelen du skrev inn manuelt, og prøv igjen.<br/><OpenManualLicenseButton>Skriv inn lisensnøkkelen på nytt</OpenManualLicenseButton>",
-  "After claiming your free plan, open Chatbox AI settings to activate it": "Etter at du har hentet gratisabonnementet, <OpenChatboxSettingsButton>åpner du Chatbox AI-innstillingene</OpenChatboxSettingsButton> for å aktivere det."
+  "After claiming your free plan, open Chatbox AI settings to activate it": "Etter at du har hentet gratisabonnementet, <OpenChatboxSettingsButton>åpner du Chatbox AI-innstillingene</OpenChatboxSettingsButton> for å aktivere det.",
+  "MCP Search": "MCP-søk",
+  "MCP Server": "MCP-server",
+  "MCP Tool": "MCP-verktøy",
+  "Search Query Argument": "Søkespørringsargument",
+  "The MCP tool parameter that receives the search query.": "MCP-verktøyparameteren som mottar søkespørringen.",
+  "Choose an enabled MCP server that exposes a search tool.": "Velg en aktivert MCP-server som tilbyr et søkeverktøy.",
+  "The MCP tool that performs the web search.": "MCP-verktøyet som utfører nettsøket.",
+  "Select a server": "Velg en server",
+  "Select a tool": "Velg et verktøy",
+  "Enable the selected server in MCP settings first.": "Aktiver den valgte serveren i MCP-innstillingene først.",
+  "disabled": "deaktivert",
+  "Custom build": "Tilpasset bygg"
 }

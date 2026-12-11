@@ -44,7 +44,6 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { trackAgentModeSelect, trackSmartSwitchingClick, trackWebSearchClick } from '@/analytics/agent-mode'
-import { rendererApplication } from '@/app/renderer-application'
 import { AppTooltip as Tooltip } from '@/components/ui/tooltip'
 import { useKnowledgeBases } from '@/hooks/knowledge-base'
 import { useMCPServerStatus, useToggleMCPServer } from '@/hooks/mcp'
@@ -218,6 +217,11 @@ const AgentModePanel = forwardRef<AgentModePanelHandle, AgentModePanelProps>(fun
   const workModeCapabilitiesDisabled = agentModeUIState.capabilitiesDisabled
 
   // Web Search state
+  const mcp = useMcpSettings()
+  const enabledMcpServerIds = useMemo(
+    () => [...mcp.servers.filter((server) => server.enabled).map((server) => server.id), ...mcp.enabledBuiltinServers],
+    [mcp]
+  )
   const webSearchProvider = useSettingsStore((s) => s.extension.webSearch.provider)
   const setSettings = useSettingsStore((s) => s.setSettings)
   const licenseKey = useSettingsStore((s) => s.licenseKey)
@@ -225,6 +229,8 @@ const AgentModePanel = forwardRef<AgentModePanelHandle, AgentModePanelProps>(fun
   const bochaApiKey = useSettingsStore((s) => s.extension.webSearch.bochaApiKey)
   const queritApiKey = useSettingsStore((s) => s.extension.webSearch.queritApiKey)
   const searxngBaseUrl = useSettingsStore((s) => s.extension.webSearch.searxngBaseUrl)
+  const mcpServerId = useSettingsStore((s) => s.extension.webSearch.mcpServerId)
+  const mcpToolName = useSettingsStore((s) => s.extension.webSearch.mcpToolName)
   const webSearchProviderLabel =
     WEB_SEARCH_PROVIDERS.find((p) => p.value === webSearchProvider)?.label ?? webSearchProvider
   const webSearchConfigurationIssue = webBrowsingMode
@@ -235,6 +241,11 @@ const AgentModePanel = forwardRef<AgentModePanelHandle, AgentModePanelProps>(fun
           bochaApiKey,
           queritApiKey,
           searxngBaseUrl,
+          // [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP search backend
+          mcpServerId,
+          mcpToolName,
+          mcpServerIds: enabledMcpServerIds,
+          // [CUSTOM-END] CUSTOM-20261211-002
         },
         licenseKey
       )
@@ -255,16 +266,26 @@ const AgentModePanel = forwardRef<AgentModePanelHandle, AgentModePanelProps>(fun
     (provider: WebSearchProviderValue) => {
       return (
         getWebSearchConfigurationIssue(
-          { provider, tavilyApiKey, bochaApiKey, queritApiKey, searxngBaseUrl },
+          {
+            provider,
+            tavilyApiKey,
+            bochaApiKey,
+            queritApiKey,
+            searxngBaseUrl,
+            // [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP search backend
+            mcpServerId,
+            mcpToolName,
+            mcpServerIds: enabledMcpServerIds,
+            // [CUSTOM-END] CUSTOM-20261211-002
+          },
           licenseKey
         ) === null
       )
     },
-    [bochaApiKey, licenseKey, queritApiKey, searxngBaseUrl, tavilyApiKey]
+    [bochaApiKey, enabledMcpServerIds, licenseKey, mcpServerId, mcpToolName, queritApiKey, searxngBaseUrl, tavilyApiKey]
   )
 
   // MCP state
-  const mcp = useMcpSettings()
   const isPremium = useAutoValidate()
   const onMCPEnabledChange = useToggleMCPServer()
   const enabledMCPCount = mcp.servers.filter((s) => s.enabled).length + mcp.enabledBuiltinServers.length
@@ -767,7 +788,11 @@ const AgentModePanel = forwardRef<AgentModePanelHandle, AgentModePanelProps>(fun
         <>
           <SubPanelHeader title={t('Web Search')} settingsPath="/web-search" />
           <Divider my={4} />
-          {WEB_SEARCH_PROVIDERS.map((provider) => {
+          {WEB_SEARCH_PROVIDERS.filter(
+            // [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP servers are desktop-only
+            (provider) => provider.value !== 'mcp' || platform.isDesktopLike
+            // [CUSTOM-END] CUSTOM-20261211-002
+          ).map((provider) => {
             const available = isProviderAvailable(provider.value)
             const isSelected = webSearchProvider === provider.value
             return (

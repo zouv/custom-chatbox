@@ -361,7 +361,13 @@ const ShortcutSettingSchema = z.preprocess(
 
 const ExtensionSettingsSchema = z.object({
   webSearch: z.object({
-    provider: z.enum(['build-in', 'bing', 'tavily', 'bocha', 'querit', 'searxng']).catch('build-in'),
+    // [CUSTOM-BEGIN] CUSTOM-20261211-002 - allow an MCP server tool as the web search backend
+    provider: z.enum(['build-in', 'bing', 'tavily', 'bocha', 'querit', 'searxng', 'mcp']).catch('build-in'),
+    mcpServerId: z.string().optional(),
+    mcpToolName: z.string().optional(),
+    mcpQueryArg: z.string().optional(),
+    mcpMaxResults: z.number().optional(),
+    // [CUSTOM-END] CUSTOM-20261211-002
     tavilyApiKey: z.string().optional(),
     bochaApiKey: z.string().optional(),
     queritApiKey: z.string().optional(),

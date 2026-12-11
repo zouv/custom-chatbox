@@ -2007,5 +2007,17 @@
   "Export pre-migration data": "导出迁移前数据",
   "Save the original conversation as JSON for recovery. Attached files are not included. Your chat will not be changed.": "将原始对话保存为 JSON 以便恢复，不包含附件文件。此操作不会更改对话。",
   "No pre-migration data is available for this chat.": "此对话没有可用的迁移前数据。",
-  "Could not export pre-migration data. Your chat has not been changed.": "无法导出迁移前数据。对话未被更改。"
+  "Could not export pre-migration data. Your chat has not been changed.": "无法导出迁移前数据。对话未被更改。",
+  "MCP Search": "MCP 搜索",
+  "MCP Server": "MCP 服务器",
+  "MCP Tool": "MCP 工具",
+  "Search Query Argument": "搜索查询参数名",
+  "The MCP tool parameter that receives the search query.": "接收搜索查询的 MCP 工具参数名。",
+  "Choose an enabled MCP server that exposes a search tool.": "选择一个已启用且提供搜索工具的 MCP 服务器。",
+  "The MCP tool that performs the web search.": "执行联网搜索的 MCP 工具。",
+  "Select a server": "选择服务器",
+  "Select a tool": "选择工具",
+  "Enable the selected server in MCP settings first.": "请先在 MCP 设置中启用所选服务器。",
+  "disabled": "已禁用",
+  "Custom build": "自定义构建"
 }

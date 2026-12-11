@@ -2007,5 +2007,17 @@
   "Export pre-migration data": "Export pre-migration data",
   "Save the original conversation as JSON for recovery. Attached files are not included. Your chat will not be changed.": "Save the original conversation as JSON for recovery. Attached files are not included. Your chat will not be changed.",
   "No pre-migration data is available for this chat.": "No pre-migration data is available for this chat.",
-  "Could not export pre-migration data. Your chat has not been changed.": "Could not export pre-migration data. Your chat has not been changed."
+  "Could not export pre-migration data. Your chat has not been changed.": "Could not export pre-migration data. Your chat has not been changed.",
+  "MCP Search": "MCP Search",
+  "MCP Server": "MCP Server",
+  "MCP Tool": "MCP Tool",
+  "Search Query Argument": "Search Query Argument",
+  "The MCP tool parameter that receives the search query.": "The MCP tool parameter that receives the search query.",
+  "Choose an enabled MCP server that exposes a search tool.": "Choose an enabled MCP server that exposes a search tool.",
+  "The MCP tool that performs the web search.": "The MCP tool that performs the web search.",
+  "Select a server": "Select a server",
+  "Select a tool": "Select a tool",
+  "Enable the selected server in MCP settings first.": "Enable the selected server in MCP settings first.",
+  "disabled": "disabled",
+  "Custom build": "Custom build"
 }

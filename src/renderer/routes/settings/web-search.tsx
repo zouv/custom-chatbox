@@ -1,8 +1,9 @@
-import { Flex, Select, Text, UnstyledButton } from '@mantine/core'
+import { Button, Flex, NumberInput, Select, Text, TextInput, UnstyledButton } from '@mantine/core'
 import type { Settings } from '@shared/types'
 import { IconCheck, IconX } from '@tabler/icons-react'
 import { createFileRoute } from '@tanstack/react-router'
 import { ofetch } from 'ofetch'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { trackJkClickEvent } from '@/analytics/jk'
 import { JK_EVENTS, JK_PAGE_NAMES } from '@/analytics/jk-events'
@@ -10,13 +11,19 @@ import { AdaptiveSelect } from '@/components/AdaptiveSelect'
 import { CheckedFieldRow } from '@/components/settings/CheckedFieldRow'
 import { SettingRow, SettingsPage, SettingsSection } from '@/components/settings/SettingsLayout'
 import { AppTooltip as Tooltip } from '@/components/ui/tooltip'
+import { useMCPServerStatus } from '@/hooks/mcp'
+import { BUILTIN_MCP_SERVERS } from '@/packages/mcp/builtin'
+import { mcpController } from '@/packages/mcp/controller'
 import { PROVIDERS_WITH_PARSE_LINK } from '@/packages/web-search'
 import { BochaSearch } from '@/packages/web-search/bocha'
 import { WEB_SEARCH_PROVIDERS, type WebSearchProviderValue } from '@/packages/web-search/constants'
+// [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP search connection test
+import { testMCPSearchConnection } from '@/packages/web-search/mcp-search'
+// [CUSTOM-END] CUSTOM-20261211-002
 import { QUERIT_SEARCH_URL } from '@/packages/web-search/querit'
 import { SearxngSearch } from '@/packages/web-search/searxng'
 import platform from '@/platform'
-import { useSettingsStore } from '@/stores/settingsStore'
+import { useMcpSettings, useSettingsStore } from '@/stores/settingsStore'
 
 export const Route = createFileRoute('/settings/web-search')({
   component: RouteComponent,
@@ -69,6 +76,180 @@ function ProvidedTools({ provider }: { provider: WebSearchProviderValue }) {
   )
 }
 
+// [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP server tool as the web search backend
+function MCPProviderSettings({
+  webSearch,
+  updateWebSearch,
+}: {
+  webSearch: WebSearchSettings
+  updateWebSearch: (patch: Partial<WebSearchSettings>) => void
+}) {
+  const { t } = useTranslation()
+  const mcp = useMcpSettings()
+  // [CUSTOM-BEGIN] CUSTOM-20261211-002 - stable unique ids for the MCP settings rows
+  const serverFieldId = useId()
+  const toolFieldId = useId()
+  const queryArgFieldId = useId()
+  const maxResultsFieldId = useId()
+  // [CUSTOM-END] CUSTOM-20261211-002
+  const serverId = webSearch.mcpServerId ?? ''
+  const serverStatus = useMCPServerStatus(serverId)
+  const [toolNames, setToolNames] = useState<string[]>([])
+  const [checking, setChecking] = useState(false)
+  const [available, setAvailable] = useState<boolean>()
+
+  const serverOptions = useMemo(() => {
+    const custom = mcp.servers.map((server) => ({
+      value: server.id,
+      label: server.enabled ? server.name : `${server.name} (${t('disabled')})`,
+    }))
+    const builtin = BUILTIN_MCP_SERVERS.map((server) => ({
+      value: server.id,
+      label: mcp.enabledBuiltinServers.includes(server.id) ? server.name : `${server.name} (${t('disabled')})`,
+    }))
+    return [...custom, ...builtin]
+  }, [mcp, t])
+
+  useEffect(() => {
+    const state = serverStatus?.state
+    if (!serverId || state !== 'running') {
+      setToolNames([])
+      return
+    }
+    const server = mcpController.getServer(serverId)
+    setToolNames(server ? Object.keys(server.getAvailableTools()) : [])
+  }, [serverId, serverStatus?.state])
+
+  const toolOptions = useMemo(() => {
+    const names = [...toolNames]
+    const selected = webSearch.mcpToolName?.trim()
+    if (selected && !names.includes(selected)) names.unshift(selected)
+    return names.map((name) => ({ value: name, label: name }))
+  }, [toolNames, webSearch.mcpToolName])
+
+  const check = async () => {
+    setChecking(true)
+    setAvailable(undefined)
+    try {
+      await testMCPSearchConnection({
+        serverId,
+        toolName: webSearch.mcpToolName?.trim() ?? '',
+        queryArg: webSearch.mcpQueryArg?.trim() || 'query',
+        maxResults: webSearch.mcpMaxResults ?? 5,
+      })
+      setAvailable(true)
+    } catch {
+      setAvailable(false)
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  return (
+    <SettingsSection title={t('MCP Search')}>
+      <SettingRow
+        id={serverFieldId}
+        label={t('MCP Server')}
+        description={t('Choose an enabled MCP server that exposes a search tool.')}
+        control={(fieldId) => (
+          <Select
+            id={fieldId}
+            w={260}
+            comboboxProps={{ withinPortal: true, withArrow: true }}
+            aria-label={t('MCP Server') ?? undefined}
+            data={serverOptions}
+            value={serverId || null}
+            onChange={(value) => {
+              setAvailable(undefined)
+              updateWebSearch({ mcpServerId: value ?? '', mcpToolName: '' })
+            }}
+            placeholder={t('Select a server') ?? undefined}
+          />
+        )}
+      />
+      <SettingRow
+        id={toolFieldId}
+        label={t('MCP Tool')}
+        description={t('The MCP tool that performs the web search.')}
+        control={(fieldId) => (
+          <Select
+            id={fieldId}
+            w={260}
+            comboboxProps={{ withinPortal: true, withArrow: true }}
+            aria-label={t('MCP Tool') ?? undefined}
+            data={toolOptions}
+            value={webSearch.mcpToolName || null}
+            onChange={(value) => {
+              setAvailable(undefined)
+              updateWebSearch({ mcpToolName: value ?? '' })
+            }}
+            placeholder={t('Select a tool') ?? undefined}
+            disabled={toolOptions.length === 0}
+          />
+        )}
+      />
+      <SettingRow
+        id={queryArgFieldId}
+        label={t('Search Query Argument')}
+        description={t('The MCP tool parameter that receives the search query.')}
+        control={(fieldId) => (
+          <TextInput
+            id={fieldId}
+            w={160}
+            value={webSearch.mcpQueryArg ?? ''}
+            onChange={(event) => updateWebSearch({ mcpQueryArg: event.currentTarget.value })}
+            placeholder="query"
+          />
+        )}
+      />
+      <SettingRow
+        id={maxResultsFieldId}
+        label={t('Max Results')}
+        description={t('Maximum number of results to return.')}
+        control={(fieldId) => (
+          <NumberInput
+            id={fieldId}
+            w={120}
+            min={1}
+            max={10}
+            value={webSearch.mcpMaxResults ?? 5}
+            onChange={(value) =>
+              updateWebSearch({ mcpMaxResults: typeof value === 'number' ? value : Number(value) || 5 })
+            }
+          />
+        )}
+      />
+      <Flex gap="sm" align="center" wrap="wrap">
+        <Button
+          variant="light"
+          size="xs"
+          onClick={check}
+          loading={checking}
+          disabled={!serverId || !webSearch.mcpToolName?.trim()}
+        >
+          {t('Check')}
+        </Button>
+        {available === true && (
+          <Text fz={12} c="chatbox-success">
+            {t('Connection successful!')}
+          </Text>
+        )}
+        {available === false && (
+          <Text fz={12} c="chatbox-error">
+            {t('Connection failed!')}
+          </Text>
+        )}
+        {serverId && serverStatus?.state !== 'running' && (
+          <Text fz={12} c="chatbox-tertiary">
+            {t('Enable the selected server in MCP settings first.')}
+          </Text>
+        )}
+      </Flex>
+    </SettingsSection>
+  )
+}
+// [CUSTOM-END] CUSTOM-20261211-002
+
 export function RouteComponent() {
   const { t } = useTranslation()
   const setSettings = useSettingsStore((state) => state.setSettings)
@@ -101,7 +282,11 @@ export function RouteComponent() {
               id={fieldId}
               comboboxProps={{ withinPortal: true, withArrow: true }}
               aria-label={t('Search Provider') ?? undefined}
-              data={WEB_SEARCH_PROVIDERS.map((p) => ({ value: p.value, label: p.label }))}
+              data={WEB_SEARCH_PROVIDERS.filter(
+                // [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP servers are desktop-only
+                (provider) => provider.value !== 'mcp' || platform.isDesktopLike
+                // [CUSTOM-END] CUSTOM-20261211-002
+              ).map((p) => ({ value: p.value, label: p.label }))}
               value={provider}
               onChange={(value) => value && updateWebSearch({ provider: value as WebSearchProviderValue })}
             />
@@ -165,6 +350,10 @@ export function RouteComponent() {
           />
         )}
       </SettingsSection>
+
+      {/* [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP server tool as the web search backend */}
+      {provider === 'mcp' && <MCPProviderSettings webSearch={webSearch} updateWebSearch={updateWebSearch} />}
+      {/* [CUSTOM-END] CUSTOM-20261211-002 */}
 
       {provider === 'querit' && (
         <SettingsSection title={t('Querit Search Options')}>

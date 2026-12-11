@@ -2007,5 +2007,17 @@
   "Chatbox AI license missing for signed-out user": "<strong>يرجى تسجيل الدخول</strong><br/>أنت تستخدم نموذجًا مقدمًا من Chatbox AI. سجّل الدخول لبدء استخدامه فورًا.<br/><OpenChatboxLoginButton>تسجيل الدخول إلى Chatbox AI</OpenChatboxLoginButton>",
   "Chatbox AI license missing for signed-in user": "<strong>لا يوجد حساب Chatbox AI</strong><br/>أنت تستخدم نموذج Chatbox AI. احصل على الخطة المجانية لبدء استخدامه فورًا.<br/><OpenClaimFreePlanButton>احصل على الخطة المجانية</OpenClaimFreePlanButton>",
   "Chatbox AI manual license not found": "<strong>لم يتم العثور على ترخيص Chatbox AI</strong><br/>تحقق من مفتاح ترخيص Chatbox AI الذي أدخلته يدويًا ثم حاول مرة أخرى.<br/><OpenManualLicenseButton>إعادة إدخال مفتاح الترخيص</OpenManualLicenseButton>",
-  "After claiming your free plan, open Chatbox AI settings to activate it": "بعد الحصول على الخطة المجانية، <OpenChatboxSettingsButton>افتح إعدادات Chatbox AI</OpenChatboxSettingsButton> لتفعيلها."
+  "After claiming your free plan, open Chatbox AI settings to activate it": "بعد الحصول على الخطة المجانية، <OpenChatboxSettingsButton>افتح إعدادات Chatbox AI</OpenChatboxSettingsButton> لتفعيلها.",
+  "MCP Search": "بحث MCP",
+  "MCP Server": "خادم MCP",
+  "MCP Tool": "أداة MCP",
+  "Search Query Argument": "وسيط استعلام البحث",
+  "The MCP tool parameter that receives the search query.": "معامل أداة MCP الذي يستقبل استعلام البحث.",
+  "Choose an enabled MCP server that exposes a search tool.": "اختر خادم MCP ممكّنًا يوفر أداة بحث.",
+  "The MCP tool that performs the web search.": "أداة MCP التي تنفذ البحث على الويب.",
+  "Select a server": "اختر خادمًا",
+  "Select a tool": "اختر أداة",
+  "Enable the selected server in MCP settings first.": "فعّل الخادم المحدد أولاً في إعدادات MCP.",
+  "disabled": "معطّل",
+  "Custom build": "إصدار مخصص"
 }

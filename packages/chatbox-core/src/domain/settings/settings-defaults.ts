@@ -84,6 +84,12 @@ export function createDefaultSettings(): Settings {
     extension: {
       webSearch: {
         provider: 'build-in',
+        // [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP search backend defaults
+        mcpServerId: '',
+        mcpToolName: '',
+        mcpQueryArg: 'query',
+        mcpMaxResults: 5,
+        // [CUSTOM-END] CUSTOM-20261211-002
         tavilyApiKey: '',
         bochaApiKey: '',
         queritApiKey: '',

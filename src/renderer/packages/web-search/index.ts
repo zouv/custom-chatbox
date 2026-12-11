@@ -3,12 +3,18 @@ import type { SearchResultItem } from '@shared/types'
 import { truncate } from 'lodash'
 import platform from '@/platform'
 import { getExtensionSettings, getLanguage, getLicenseKey } from '@/stores/settingActions'
+// [CUSTOM-BEGIN] CUSTOM-20261211-002 - read MCP settings via the safe snapshot accessor
+import { getSettingsSnapshot } from '@/stores/settingsStore'
+// [CUSTOM-END] CUSTOM-20261211-002
 import { ChatboxAIAPIError } from '../../../shared/models/errors'
 import type WebSearch from './base'
 import { BingSearch } from './bing'
 import { BingNewsSearch } from './bing-news'
 import { BochaSearch } from './bocha'
 import { ChatboxSearch } from './chatbox-search'
+// [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP server tool as a search provider
+import { MCPSearch } from './mcp-search'
+// [CUSTOM-END] CUSTOM-20261211-002
 import { QueritSearch } from './querit'
 import { normalizeSearxngBaseUrl, SearxngSearch } from './searxng'
 import { TavilySearch } from './tavily'
@@ -72,6 +78,34 @@ function getSearchProviders() {
       selectedProviders.push(new SearxngSearch(searxngBaseUrl))
       break
     }
+    // [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP server tool as a search provider
+    case 'mcp': {
+      if (platform.type === 'mobile') {
+        throw new Error('MCP search is not available on mobile. Choose another search provider.')
+      }
+      const mcp = getSettingsSnapshot().mcp
+      const serverId = settings.webSearch.mcpServerId?.trim()
+      const toolName = settings.webSearch.mcpToolName?.trim()
+      if (!serverId || !toolName) {
+        throw new Error('MCP search is not configured. Choose a server and tool in Settings → Web Search.')
+      }
+      const enabled =
+        mcp.servers.some((server) => server.id === serverId && server.enabled) ||
+        mcp.enabledBuiltinServers.includes(serverId)
+      if (!enabled) {
+        throw new Error(`MCP search server "${serverId}" is not enabled. Enable it in Settings → MCP.`)
+      }
+      selectedProviders.push(
+        new MCPSearch({
+          serverId,
+          toolName,
+          queryArg: settings.webSearch.mcpQueryArg?.trim() || 'query',
+          maxResults: Math.max(1, Math.min(settings.webSearch.mcpMaxResults ?? 5, MAX_CONTEXT_ITEMS)),
+        })
+      )
+      break
+    }
+    // [CUSTOM-END] CUSTOM-20261211-002
     default:
       throw new Error(`Unsupported search provider: ${provider}`)
   }
@@ -119,11 +153,14 @@ async function _searchRelatedResults(query: string, signal?: AbortSignal) {
 
   console.debug('web search items', items)
 
+  // [CUSTOM-BEGIN] CUSTOM-20261211-002 - providers may opt into longer snippets (MCP answers)
+  const maxSnippetLength = Math.max(...providers.map((provider) => provider.snippetMaxLength))
   return items.map((item) => ({
     title: item.title,
-    snippet: truncate(item.snippet, { length: 150 }),
+    snippet: truncate(item.snippet, { length: maxSnippetLength }),
     link: item.link,
   }))
+  // [CUSTOM-END] CUSTOM-20261211-002
 }
 
 export async function testWebSearchConnection(signal?: AbortSignal): Promise<void> {
@@ -139,7 +176,13 @@ export const webSearchExecutor = async (
   const webSearch = getExtensionSettings().webSearch
   const provider = webSearch.provider
   const cacheIdentity =
-    provider === 'searxng' ? `${provider}:${normalizeSearxngBaseUrl(webSearch.searxngBaseUrl ?? '')}` : provider
+    provider === 'searxng'
+      ? `${provider}:${normalizeSearxngBaseUrl(webSearch.searxngBaseUrl ?? '')}`
+      : provider === 'mcp'
+        ? // [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP cache identity includes server/tool/arg
+          `${provider}:${webSearch.mcpServerId ?? ''}:${webSearch.mcpToolName ?? ''}:${webSearch.mcpQueryArg ?? 'query'}`
+        : // [CUSTOM-END] CUSTOM-20261211-002
+          provider
   const searchResults = await cachified({
     cache,
     key: `search-context:${cacheIdentity}:${query}`,

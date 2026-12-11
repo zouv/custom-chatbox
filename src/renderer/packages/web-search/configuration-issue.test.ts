@@ -14,4 +14,27 @@ describe('getWebSearchConfigurationIssue', () => {
     expect(getWebSearchConfigurationIssue({ provider: 'querit' })).toBe('querit-api-key')
     expect(getWebSearchConfigurationIssue({ provider: 'searxng', searxngBaseUrl: '  ' })).toBe('searxng-instance')
   })
+
+  // [CUSTOM-BEGIN] CUSTOM-20261211-002 - MCP search backend
+  it('reports missing or disabled MCP search configuration', () => {
+    expect(getWebSearchConfigurationIssue({ provider: 'mcp' })).toBe('mcp-server')
+    expect(getWebSearchConfigurationIssue({ provider: 'mcp', mcpServerId: 'server' })).toBe('mcp-tool')
+    expect(
+      getWebSearchConfigurationIssue({
+        provider: 'mcp',
+        mcpServerId: 'server',
+        mcpToolName: 'search',
+        mcpServerIds: ['server'],
+      })
+    ).toBeNull()
+    expect(
+      getWebSearchConfigurationIssue({
+        provider: 'mcp',
+        mcpServerId: 'server',
+        mcpToolName: 'search',
+        mcpServerIds: ['other'],
+      })
+    ).toBe('mcp-server')
+  })
+  // [CUSTOM-END] CUSTOM-20261211-002
 })

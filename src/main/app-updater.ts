@@ -7,6 +7,12 @@ import { getLogger } from './util'
 
 const log = getLogger('app-updater')
 
+// [CUSTOM-BEGIN] CUSTOM-20261211-004 - custom builds must not download official Chatbox updates
+// The official feed would replace this custom build with an upstream release. Keep the updater
+// code for upstream merges, but never auto-check, auto-download, or install in this build.
+const CUSTOM_DISABLE_OFFICIAL_UPDATER = true
+// [CUSTOM-END] CUSTOM-20261211-004
+
 function sendToRenderer(win: BrowserWindow | null, channel: string, data?: unknown) {
   if (win && !win.isDestroyed()) {
     win.webContents.send(channel, data)
@@ -23,8 +29,10 @@ export class AppUpdater {
 
     log.transports.file.level = 'info'
     autoUpdater.logger = log
-    autoUpdater.autoDownload = true
-    autoUpdater.autoInstallOnAppQuit = true
+    // [CUSTOM-BEGIN] CUSTOM-20261211-004 - never auto-download or auto-install official updates
+    autoUpdater.autoDownload = !CUSTOM_DISABLE_OFFICIAL_UPDATER
+    autoUpdater.autoInstallOnAppQuit = !CUSTOM_DISABLE_OFFICIAL_UPDATER
+    // [CUSTOM-END] CUSTOM-20261211-004
 
     autoUpdater.on('checking-for-update', () => {
       sendToRenderer(this.getWindow(), 'updater:checking')
@@ -62,6 +70,12 @@ export class AppUpdater {
     // Guard against double-registration (defensive — AppUpdater is singleton)
     ipcMain.removeHandler('updater:check')
     ipcMain.handle('updater:check', async () => {
+      // [CUSTOM-BEGIN] CUSTOM-20261211-004 - manual checks must not reach the official feed either
+      if (CUSTOM_DISABLE_OFFICIAL_UPDATER) {
+        sendToRenderer(this.getWindow(), 'updater:not-available')
+        return { started: false }
+      }
+      // [CUSTOM-END] CUSTOM-20261211-004
       if (this.isChecking) return { started: false }
       try {
         const result = await this.tryUpdate()
@@ -82,7 +96,9 @@ export class AppUpdater {
     })
 
     const settings = getSettings()
-    if (settings.autoUpdate) {
+    // [CUSTOM-BEGIN] CUSTOM-20261211-004 - no startup or hourly automatic update checks
+    if (!CUSTOM_DISABLE_OFFICIAL_UPDATER && settings.autoUpdate) {
+      // [CUSTOM-END] CUSTOM-20261211-004
       setTimeout(() => this.tryUpdate().catch((e) => log.error('auto_updater: startup check failed', e)), 5_000)
       setInterval(
         () => this.tryUpdate().catch((e) => log.error('auto_updater: scheduled check failed', e)),
@@ -93,6 +109,12 @@ export class AppUpdater {
   }
 
   async tryUpdate() {
+    // [CUSTOM-BEGIN] CUSTOM-20261211-004 - defensive guard for any future caller
+    if (CUSTOM_DISABLE_OFFICIAL_UPDATER) {
+      log.info('auto_updater: disabled for custom build')
+      return null
+    }
+    // [CUSTOM-END] CUSTOM-20261211-004
     if (this.isChecking) {
       log.info('auto_updater: check already in progress, skipping')
       return null

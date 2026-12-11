@@ -2007,5 +2007,17 @@
   "Chatbox AI license missing for signed-out user": "<strong>Inicie sessão</strong><br/>Está a usar um modelo fornecido pela Chatbox AI. Inicie sessão para começar a utilizá-lo de imediato.<br/><OpenChatboxLoginButton>Iniciar sessão na Chatbox AI</OpenChatboxLoginButton>",
   "Chatbox AI license missing for signed-in user": "<strong>Sem conta Chatbox AI</strong><br/>Está a usar um modelo Chatbox AI. Obtenha o plano gratuito para começar a utilizá-lo de imediato.<br/><OpenClaimFreePlanButton>Obter o plano gratuito</OpenClaimFreePlanButton>",
   "Chatbox AI manual license not found": "<strong>Licença Chatbox AI não encontrada</strong><br/>Verifique a chave de licença Chatbox AI introduzida manualmente e tente novamente.<br/><OpenManualLicenseButton>Introduzir novamente a licença</OpenManualLicenseButton>",
-  "After claiming your free plan, open Chatbox AI settings to activate it": "Depois de obter o plano gratuito, <OpenChatboxSettingsButton>abra as definições do Chatbox AI</OpenChatboxSettingsButton> para o ativar."
+  "After claiming your free plan, open Chatbox AI settings to activate it": "Depois de obter o plano gratuito, <OpenChatboxSettingsButton>abra as definições do Chatbox AI</OpenChatboxSettingsButton> para o ativar.",
+  "MCP Search": "Pesquisa MCP",
+  "MCP Server": "Servidor MCP",
+  "MCP Tool": "Ferramenta MCP",
+  "Search Query Argument": "Argumento da consulta de pesquisa",
+  "The MCP tool parameter that receives the search query.": "O parâmetro da ferramenta MCP que recebe a consulta de pesquisa.",
+  "Choose an enabled MCP server that exposes a search tool.": "Escolha um servidor MCP ativado que exponha uma ferramenta de pesquisa.",
+  "The MCP tool that performs the web search.": "A ferramenta MCP que realiza a pesquisa web.",
+  "Select a server": "Selecionar um servidor",
+  "Select a tool": "Selecionar uma ferramenta",
+  "Enable the selected server in MCP settings first.": "Ative primeiro o servidor selecionado nas definições de MCP.",
+  "disabled": "desativado",
+  "Custom build": "Compilação personalizada"
 }

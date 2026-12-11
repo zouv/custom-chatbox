@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('jotai', () => ({
+  // [CUSTOM-BEGIN] CUSTOM-20261211-004 - atoms modules call atom() at import time
+  atom: (initialValue: unknown) => ({ init: initialValue }),
+  // [CUSTOM-END] CUSTOM-20261211-004
   getDefaultStore: () => ({ get: () => null }),
 }))
 
@@ -74,6 +77,14 @@ vi.mock('../stores/settingsStore', () => ({
       },
     }),
   },
+  // [CUSTOM-BEGIN] CUSTOM-20260903-005 - settings access via getSettingsSnapshot (safe against action loss)
+  getSettingsSnapshot: () => ({
+    shortcuts: {
+      messageListRefreshContext: 'mod+shift+n',
+      newPictureChat: '',
+    },
+  }),
+  // [CUSTOM-END] CUSTOM-20260903-005
 }))
 
 vi.mock('./dom', () => ({

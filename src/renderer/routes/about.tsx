@@ -40,6 +40,9 @@ function RouteComponent() {
   const version = useVersion()
   const language = useLanguage()
   const isSmallScreen = useIsSmallScreen()
+  // [CUSTOM-BEGIN] CUSTOM-20261211-004 - custom builds must not offer official updates
+  const customBuild = version.version.includes('-custom.')
+  // [CUSTOM-END] CUSTOM-20261211-004
 
   return (
     <Page title={t('About')}>
@@ -53,7 +56,15 @@ function RouteComponent() {
                   Chatbox {/\d/.test(version.version) ? `(v${version.version})` : ''}
                 </Title>
 
-                <UpdateSection language={language} needCheckUpdate={version.needCheckUpdate} />
+                {/* [CUSTOM-BEGIN] CUSTOM-20261211-004 - hide the official update UI for custom builds */}
+                {customBuild ? (
+                  <Text size="xs" c="chatbox-tertiary" className="flex-shrink-0">
+                    {t('Custom build')}
+                  </Text>
+                ) : (
+                  <UpdateSection language={language} needCheckUpdate={version.needCheckUpdate} />
+                )}
+                {/* [CUSTOM-END] CUSTOM-20261211-004 */}
               </Flex>
               <Text>{t('about-slogan')}</Text>
               <Text c="chatbox-tertiary">{t('about-introduction')}</Text>

@@ -46,6 +46,7 @@ CurrentSessionRepository (renderer adapter) ── IndexedDB(localforage) + meta
 | 新建会话/新建话题 | `routes/index.tsx`、`sessionHelpers.ts(initEmptyChatSession)`、`ThreadService.ts` | main | §2.5 |
 | 打包/发布 | `CUSTOMIZATIONS/scripts/*`、`electron-builder.yml`、`.erb/scripts/*` | 全部业务代码 | §2.6 |
 | 搭档（Copilot）相关 | `routes/index.tsx`、`agent-harness.ts`、`copilotStore.ts` | 打包脚本 | §2.7 |
+| 联网搜索 / MCP 搜索 | `packages/web-search/*`、`packages/model-calls/toolsets/web-search.ts`、`packages/mcp/controller.ts`、`routes/settings/web-search.tsx` | 会话命名/打包 | §2.8 |
 
 > 定位优先级：**函数名 grep > 本表**。表过期时以代码为准并顺手订正本表。
 
@@ -56,6 +57,7 @@ CurrentSessionRepository (renderer adapter) ── IndexedDB(localforage) + meta
 | 文件/目录 | 职责 | 何时改它 |
 |---|---|---|
 | `src/main/main.ts` | 主进程入口：窗口、托盘、全局快捷键注册、IPC 注册 | 快捷键/托盘/新 IPC 通道 |
+| `src/main/app-updater.ts` | 官方 electron-updater 封装；CUSTOM-20261211-004 在自定义构建中整体禁用 | 更新/关于页 |
 | `src/main/store-node.ts` | electron-store 封装；config.json 读写与自动备份 | 设置持久化问题 |
 | `src/preload/index.ts` | contextBridge：IPC 通道白名单 + 事件订阅 | 新增 main→renderer 推送 |
 | `src/shared/electron-types.ts` | ElectronIPC 接口（invoke + on* 事件） | 同上（preload/renderer/main 三处同步改） |
@@ -70,6 +72,11 @@ CurrentSessionRepository (renderer adapter) ── IndexedDB(localforage) + meta
 | `packages/chatbox-core/src/domain/settings/settings-defaults.ts` | createDefaultSettings | 同上（默认值必须同步） |
 | `src/renderer/routes/settings/chat.tsx` | 设置→对话设置页（功能开关区） | 新开关 UI |
 | `src/renderer/routes/settings/hotkeys.tsx` + `components/Shortcut.tsx` | 快捷键设置页与键位显示 | 快捷键 UI（含 openThreadHistory 条目） |
+| `packages/chatbox-core/src/mcp/` | MCP 控制器/传输/错误/OAuth 核心实现（v1.24.4 从 renderer 迁移） | MCP 核心逻辑 |
+| `src/renderer/packages/mcp/controller.ts` | `@chatbox/core/mcp` 的渲染端薄包装；`getServer(id)` 返回原始工具 | MCP 运行时 |
+| `src/renderer/packages/web-search/` | 内置联网搜索供应商（build-in/bing/tavily/bocha/querit/searxng/**mcp**）与执行器 | 搜索后端/结果归一化 |
+| `src/renderer/packages/web-search/mcp-search.ts` | **CUSTOM**：把指定 MCP server 的 tool 适配为 WebSearch provider | MCP 搜索 |
+| `src/renderer/routes/settings/web-search.tsx` | Web Search 设置页（含 MCP server/tool/参数/测试） | 搜索设置 UI |
 | `packages/chatbox-i18n/src/locales/*/translation.json` | 14+ 种语言翻译的实际上游路径（v1.24.4 起；旧 `src/renderer/i18n/locales` 已移除） | 新 UI 文案（**bat 脚本禁忌见 pitfalls #6**） |
 
 ---
@@ -145,6 +152,19 @@ CurrentSessionRepository (renderer adapter) ── IndexedDB(localforage) + meta
 | 生成时记忆/人格 | `agent-harness.ts`（getCopilotMemorySelection、resolveSessionPromptContextSnapshot） | 上游代码 |
 | 搭档列表存储 | `stores/copilotStore.ts`（myCopilotsAtom，IndexedDB 'myCopilots'） | |
 
+### 2.8 联网搜索 / MCP 搜索
+
+| 我要改的东西 | 关键函数 / 锚点 | 备注 |
+|---|---|---|
+| 搜索供应商选择 | `getSearchProviders`（web-search/index.ts） | CUSTOM 块新增 `case 'mcp'`；校验 server 已启用 + tool 已配置 |
+| MCP 工具 → 搜索执行 | `MCPSearch.search`（web-search/mcp-search.ts） | `mcpController.getServer(serverId).getAvailableTools()[toolName].execute` |
+| 结果归一化 | `structuredItems` / `textFallbackItems` / `dedupeAndLimit` | structuredContent → JSON text → 散文兜底 |
+| 结果长度 | `WebSearch.snippetMaxLength` + `_searchRelatedResults` | MCP 4000，其他 150 |
+| 设置字段 | `ExtensionSettingsSchema.webSearch`（settings-schema.ts） | `mcpServerId` / `mcpToolName` / `mcpQueryArg` / `mcpMaxResults` |
+| 设置 UI | `MCPProviderSettings`（routes/settings/web-search.tsx） | server/tool 下拉来自 `useMcpSettings` + `mcpController` |
+| 配置缺失提示 | `getWebSearchConfigurationIssue` | `mcp-server` / `mcp-tool` |
+| MCP 服务器运行时 | `mcpController`（packages/mcp/controller.ts → core/mcp） | 独立于 Agent Mode；`getServer(id)` 返回原始工具 |
+
 ---
 
 ## 3. 重点链路详解（高频改动区）
@@ -167,8 +187,18 @@ CurrentSessionRepository (renderer adapter) ── IndexedDB(localforage) + meta
 
 - **需求语义**：UI setSettings → service.updateSettings → publish → subscribe 回声合并进 zustand store。
 - **关键坑**：回声直接 `setState(裸对象)` 曾导致 action 方法丢失（'getSettings is not a function'）。
-- **正确实现**：回声用函数式更新 `internalSetState((current) => ({ ...current, ...settings }))`。
+- **正确实现**：v1.24.4 上游已用 `replaceSettingsProjection(current, settings)` 显式保留 action/metadata；`getSettingsSnapshot()` 仍是渲染层命令式读设置的安全入口。
 - **调用链**：见 §0 架构图设置线。
+
+### 3.4 MCP 作为联网搜索后端
+
+- **需求语义**：用户设置 `webSearch.provider='mcp'` 后，输入框「联网搜索」开关仍注入 `web_search` 工具，但执行交给指定 MCP server 的指定 tool；模型与结果 UI 无感。
+- **关键坑**：
+  1. MCP 工具只在 Agent Mode 暴露给模型，但 `mcpController` 本身在应用启动时就运行——所以 provider 直接调 controller，不需要 Agent Mode；
+  2. MCP 返回格式不统一（structuredContent / JSON 文本 / 散文），必须归一化并保留长文本；
+  3. server 未启用/未运行时 `getAvailableTools()` 为空，必须报明确错误，不能静默返回空结果；
+  4. 不要用 `mcp__server__tool` 规范化名，provider 从 `getServer(id).getAvailableTools()` 取原始 tool 名。
+- **调用链**：`web_search` 工具 → `webSearchExecutor` → `getSearchProviders().mcp` → `MCPSearch.search` → `mcpController.getServer` → MCP tool execute → 归一化 `{ items: [...] }`。
 
 ---
 

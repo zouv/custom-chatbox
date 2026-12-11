@@ -45,14 +45,27 @@ upstream_remote: "https://github.com/chatboxai/chatbox.git"
 
 | 文件 | 标记（当前） | 演进链 | 当前效果（合并后） | 冲突策略 | 状态 |
 |------|-------------|--------|-------------------|---------|------|
-| packages/chatbox-core/src/domain/settings/settings-schema.ts | 002/008/20260907-001 | 20260902-001→002→008→20260907-001 | quickToggle 预设新增 Alt+Shift+Space、Super+Shift+Space 与 Shift+Alt+C；ShortcutSettingSchema 新增 openThreadHistory（z.string().default('mod+h')）；SettingsSchema 新增 autoNameCopilotThreads（boolean，default false） | merge-manual | active |
-| packages/chatbox-core/src/domain/settings/settings-defaults.ts | 002/008 | 002→008 | createDefaultSettings 含 autoNameCopilotThreads: false 与 shortcuts.openThreadHistory: 'mod+h'（与 schema 必须同步） | merge-manual | active |
+| packages/chatbox-core/src/domain/settings/settings-schema.ts | 002/008/20260907-001/20261211-002 | 20260902-001→002→008→20260907-001→20261211-002 | quickToggle 预设新增 Alt+Shift+Space、Super+Shift+Space 与 Shift+Alt+C；ShortcutSettingSchema 新增 openThreadHistory（z.string().default('mod+h')）；SettingsSchema 新增 autoNameCopilotThreads（boolean，default false）；webSearch.provider 增加 'mcp' 及 mcpServerId/mcpToolName/mcpQueryArg/mcpMaxResults | merge-manual | active |
+| packages/chatbox-core/src/domain/settings/settings-defaults.ts | 002/008/20261211-002 | 002→008→20261211-002 | createDefaultSettings 含 autoNameCopilotThreads: false 与 shortcuts.openThreadHistory: 'mod+h'（与 schema 必须同步）；webSearch 增加 MCP 默认值（空 server/tool、query、maxResults 5） | merge-manual | active |
 | packages/chatbox-core/src/application/session/SessionNamingService.ts | 006 | 20260903-002→004→006 | syncAutoTitle（v1.24.4 起为 async sessionId + SessionHeaderRead）内搭档命名门槛：开关关闭时 copilot 会话跳过 thread 命名；开启时仅"无归档话题的会话首轮"（getCurrentThreadIdentity().lastArchivedThreadId 为空）升级 name-and-thread（写 name+threadName），话题轮次保持上游 thread-only；scheduleCopilotAwareNameAndThreadName 放宽 Untitled 写保护，并以 onlyPending=false 绕过命令层的 Untitled 守卫 | merge-manual | active |
 | packages/chatbox-core/src/application/session/SessionNamingService.test.ts | （测试文件，无标记） | 002→004→006 | 命名门槛/升级/新话题排除共 5 个自定义用例 | keep-ours | active |
 | src/renderer/routes/settings/chat.tsx | 002 | 002 | 对话设置→功能：「使用搭档的新话题开启自动命名」开关（默认关） | merge-manual | active |
 | src/renderer/components/Shortcut.tsx | 002/008 | 002→008 | formatKey 增加 super→Win（Windows）/Super（Linux）显示映射；ShortcutConfig 新增「历史话题」条目（name: openThreadHistory，只读展示，复用现有 Thread History i18n 键） | merge-manual | active |
-| packages/chatbox-i18n/src/locales/*/translation.json（14 个） | （无标记，已知缺口） | 002 | 每语言新增 2 个键：Auto-Name New Topics of Copilot Chats 及其描述（v1.24.4 起路径由 src/renderer/i18n/locales 迁移至此，合并自动携带） | merge-manual | active |
+| packages/chatbox-i18n/src/locales/*/translation.json（15 个） | （无标记，已知缺口） | 002→20261211-002→20261211-004 | 每语言新增 2 个搭档命名键（v1.24.4 起路径由 src/renderer/i18n/locales 迁移至此，合并自动携带）；MCP 搜索新增 11 个键；自定义构建新增 1 个键（Custom build） | merge-manual | active |
+| src/renderer/packages/web-search/mcp-search.ts | 20261211-002 | 20261211-002 | 新增 MCPSearch provider：调用指定 MCP server 的指定 tool，归一化 structuredContent / JSON text / 散文为 SearchResultItem；保留顶层 `answer` 正文并附加 citations；snippetMaxLength 4000；错误含服务器/工具提示 | keep-ours | active |
+| src/renderer/packages/web-search/index.ts | 20261211-002 | 20261211-002 | getSearchProviders 增加 mcp 分支（校验 server enabled + tool 配置）；缓存 key 含 server/tool/arg；snippet 上限取 provider 声明的最大值 | merge-manual | active |
+| src/renderer/packages/web-search/base.ts | 20261211-002 | 20261211-002 | WebSearch 基类增加 snippetMaxLength（默认 150，MCP 覆盖 4000） | merge-manual | active |
+| src/renderer/packages/web-search/constants.ts | 20261211-002 | 20261211-002 | WEB_SEARCH_PROVIDERS 增加 MCP | merge-manual | active |
+| src/renderer/packages/web-search/configuration-issue.ts | 20261211-002 | 20261211-002 | 增加 mcp-server / mcp-tool 配置问题 | merge-manual | active |
+| src/renderer/routes/settings/web-search.tsx | 20261211-002 | 20261211-002 | 新增 MCP 设置区：服务器/工具选择、query 参数名、max results、连接测试；移动端隐藏 MCP provider | merge-manual | active |
+| src/renderer/components/InputBox/AgentModePanel.tsx | 20261211-002 | 20261211-002 | MCP provider 可用性判定接入 mcpServerIds；移动端隐藏 MCP 选项 | merge-manual | active |
+| src/renderer/packages/web-search/mcp-search.test.ts | （测试文件，无标记） | 20261211-002 | MCP 结果归一化/错误/上限/参数名共 10 个用例 | keep-ours | active |
+| src/renderer/packages/web-search/configuration-issue.test.ts | （测试文件，无标记） | 20261211-002 | MCP 配置缺失/禁用用例 | keep-ours | active |
+| src/renderer/packages/web-search/constants.test.ts | （测试文件，无标记） | 20261211-002 | provider 列表断言加入 mcp | keep-ours | active |
 | src/main/main.ts | 004 | 004 | registerShortcuts 记录注册结果日志、失败经 shortcut-registration-failed 推渲染层、窗口 focus 自愈重试（lastQuickToggleRegistrationFailed） | merge-manual | active |
+| src/main/app-updater.ts | 20261211-004 | 20261211-004 | 自定义构建整体禁用官方 electron-updater：`autoDownload`/`autoInstallOnAppQuit=false`，跳过启动 5s 与每小时检查，`updater:check` 直接返回 not-available；避免官方 feed 下载 1.25.x 并替换 custom 版本 | merge-manual | active |
+| src/renderer/routes/settings/about.tsx | 20261211-004 | 20261211-004 | 自定义构建隐藏 Check Update 按钮与 Automatic/Beta updates 开关，版本行显示 Custom build | merge-manual | active |
+| src/renderer/routes/about.tsx | 20261211-004 | 20261211-004 | 独立 About 页同样以 Custom build 替代官方 UpdateSection | merge-manual | active |
 | src/preload/index.ts | 004 | 004 | 暴露 onShortcutRegistrationFailed（createListener） | merge-manual | active |
 | src/shared/electron-types.ts | 004 | 004 | ElectronIPC 接口加 onShortcutRegistrationFailed | merge-manual | active |
 | src/renderer/platform/interfaces.ts | 004 | 004 | Platform 接口加 onShortcutRegistrationFailed（可选） | merge-manual | active |
@@ -77,13 +90,61 @@ upstream_remote: "https://github.com/chatboxai/chatbox.git"
 | src/shared/defaults.test.ts | （测试文件，无标记） | 008 | shortcuts 键断言补 openThreadHistory（= 'mod+h'） | keep-ours | active |
 | electron-builder.yml | 20260902-002 | 20260902-002 | 移除上游残留 win.signtoolOptions（无签名构建） | merge-manual | active |
 | .gitignore | 20260903-001 | 20260903-001 | 忽略 .zcode/plans/（ZCode 会话本地计划文档） | keep-ours | active |
-| CUSTOMIZATIONS/scripts/（manager.sh、build-unpacked.bat、build-setup.bat、publish-release.mjs、7za-shim.*、init-repo.ps1、list-custom.ps1、check-registry.sh） | （纯自定义目录，逐文件标记非必需） | 20260902-003→003→007→009→20260915-001→002→20261126-001→002 | 本地操作与打包脚本套件：manager.sh 统一入口；两个 bat 打 unpacked/Setup 包（electron-builder 失败后 15s 退避重试×3，防杀软扫描新 exe 锁文件致 rcedit 失败）；自定义打包统一输出 `dist/`（`-c.directories.output=dist`），unpacked 另生成 portable zip，Setup 产物缺失时非 0 退出；publish-release.mjs 优先 dist、回退 release/build；7za shim 修 winCodeSign 解压；check-registry 一致性自检 | keep-ours | active |
+| CUSTOMIZATIONS/scripts/（manager.sh、build-unpacked.bat、build-setup.bat、publish-release.mjs、7za-shim.*、init-repo.ps1、list-custom.ps1、check-registry.sh） | （纯自定义目录，逐文件标记非必需） | 20260902-003→003→007→009→20260915-001→002→20261126-001→002→20261211-003 | 本地操作与打包脚本套件：manager.sh 统一入口；两个 bat 打 unpacked/Setup 包（electron-builder 失败后 15s 退避重试×3，防杀软扫描新 exe 锁文件致 rcedit 失败）；自定义打包统一输出 `dist/`（`-c.directories.output=dist`），unpacked 另生成 portable zip，Setup 产物缺失时非 0 退出；v1.24.4 起打包前删除旧产物防「失败但读到旧输出」误报成功；重试等待改用 `%SystemRoot%\System32\timeout.exe`（Git Bash 的 GNU timeout 会抢 PATH）；publish-release.mjs 优先 dist、回退 release/build；7za shim 修 winCodeSign 解压；check-registry 一致性自检 | keep-ours | active |
+| .npmrc | 20261211-003 | 20261211-003 | 增加显式 `registry=https://registry.npmjs.org/`：上游 v1.24.4 的 ensure-app-deps 要求 workspace .npmrc 配置默认 registry，否则打包直接失败 | merge-manual | active |
+| .erb/scripts/ensure-app-deps.cjs | 20261211-003 | 20261211-003 | `.npmrc` 缺失 registry 时回退 `https://registry.npmjs.org/` 并告警（不阻断打包）；`pnpm list --lockfile-only` 在 release/app 返回空树时，回退为对比 `release/app/package-lock.json` 与根 `pnpm-lock.yaml` 的包版本，避免 v1.24.4 移除 release/app workspace importer 后打包必失败 | merge-manual | active |
 | CUSTOMIZATIONS/（README.md、architecture.md、registry.md、docs/pitfalls.md） | （纯自定义目录） | 20260902-005→006→007→20260915-001→002→20261126-001→002 | 自定义机制（规则/账本）+ AI 协作文档（代码地图/坑点库）；README 补充打包规则（输出统一 dist、NSIS 合一安装包、portable zip、产物缺失即失败） | keep-ours | active |
 | AGENTS.md、.agents/skills/* | （纯自定义文件） | 20260902-004→005→006→20260915-001→002→20261126-001→002 | 会话级硬约束+工作流+skills（merge-upstream/record-change/release 打包；publish 发布，gh 优先 + GCM token 回退，含仓库解析陷阱）；打包/发布文档明确自定义脚本输出 dist、Windows 为 x64+arm64 合一 Setup.exe | keep-ours | active |
 
 ---
 
 ## 变更日志
+
+### 2026-12-11 - CUSTOM-20261211-004
+- **功能**：在自定义构建中屏蔽官方自动更新，停止「关于与更新」页面出现官方 1.25.x 自动下载
+- **改动文件**：`src/main/app-updater.ts`、`src/renderer/routes/settings/about.tsx`、`src/renderer/routes/about.tsx`、`packages/chatbox-i18n/src/locales/*/translation.json`（15 个）、`CUSTOMIZATIONS/architecture.md`、`CUSTOMIZATIONS/registry.md`
+- **详细说明**：
+  - 现象：打开 设置 → 关于与更新 显示「正在下载... 3%」；main.log 显示 `[app-updater] Found version 1.25.0` → `Downloading update from Chatbox-1.25.0-Setup.exe`
+  - 根因：`AppUpdater` 构造时 `autoUpdater.autoDownload = true`，且 `settings.autoUpdate=true` 时应用启动 5 秒后自动检查官方 feed；自定义版本 `1.24.4-custom.0` 被官方 feed 判定为旧版本，于是下载官方安装包（会替换 custom 构建）
+  - 修复：新增 `CUSTOM_DISABLE_OFFICIAL_UPDATER=true` 常量；
+    - `autoDownload` / `autoInstallOnAppQuit` 置 false；
+    - 跳过启动 5s 检查与每小时定时检查；
+    - `updater:check` IPC 直接回 `updater:not-available` 并返回 `{started:false}`，手动检查也不会触达官方 feed；
+    - `tryUpdate()` 顶部加防御性 guard
+  - 保留上游 updater 代码与事件通道，方便后续上游合并；About 页的「Check Update」在自定义构建中已改为静态「Custom build」标识，「Automatic updates / Beta updates」开关也隐藏，不会误触官方 feed
+- **验证方式**：重新 `build-unpacked.bat` 打包后启动 `dist\win-unpacked\Chatbox.exe`，15 秒内 `main.log` 无任何 `[app-updater]` 行（对照修复前 20:35 的日志有 `Found version 1.25.0` / `Downloading update`）；`pnpm run check` 0 错误；biome 改动文件无新增诊断；`check-registry` 全绿
+- **基于上游版本**：v1.24.4 (75bb9355)
+
+### 2026-12-11 - CUSTOM-20261211-003
+- **功能**：修复 v1.24.4 合并后 `build-unpacked.bat` 打包失败，并消除「electron-builder 失败但脚本读到旧产物仍报成功」的假成功
+- **改动文件**：`.npmrc`、`.erb/scripts/ensure-app-deps.cjs`、`CUSTOMIZATIONS/scripts/build-unpacked.bat`、`build-setup.bat`、`CUSTOMIZATIONS/docs/pitfalls.md`、`CUSTOMIZATIONS/registry.md`
+- **详细说明**：
+  - 现象：`build-unpacked.bat` 连续 3 次失败，报 `[ensure-app-deps] workspace .npmrc must configure a default registry`；补 registry 后又报 `pnpm list returned no production dependencies`
+  - 根因 1：上游 v1.24.4 commit `99285c7f` 把 `release/app` 从 `pnpm-workspace.yaml` 移除，`ensure-app-deps.cjs` 里的 `pnpm list --lockfile-only` 在 release/app 不再有 importer，返回空依赖树，检查按设计 fail-closed
+  - 根因 2：上游新增要求 workspace `.npmrc` 显式配置 `registry=`，本仓库 `.npmrc` 没有
+  - 根因 3：bat 在 electron-builder 失败后仍检查 `dist\win-unpacked\Chatbox.exe`，命中上一次 v1.23 的旧产物，继续压缩 zip 并 exit 0（本次实际踩到）
+  - 修复：
+    - `.npmrc` 增加 `registry=https://registry.npmjs.org/`
+    - `ensure-app-deps.cjs` 读取不到 `registry=`（文件缺失或没有该行）时回退官方源并告警，不再直接 fail；同时在 pnpm 树为空时回退：解析根 `pnpm-lock.yaml` 的 `packages`/`snapshots` 版本集合，逐项校验 `release/app/package-lock.json` 的非 dev 包版本；不匹配仍报错
+    - 两个 bat 在打包前删除旧 `dist\win-unpacked` / `dist\win-arm64-unpacked` / 同版本 Setup.exe + blockmap
+    - 重试等待从 `timeout /t 15` 改为 `%SystemRoot%\System32\timeout.exe`（Git Bash/MSYS 的 GNU timeout 会抢占 PATH 并拒绝 `/t`）
+  - 未采用方案：把 `release/app` 重新加回 `pnpm-workspace.yaml`——会让 `pnpm install` 执行 release/app 的 `postinstall`，本机 `electron-rebuild` 找不到 electron 版本而直接失败；回退校验更局部、可维护
+- **验证方式**：`build-unpacked.bat --skip-build` 端到端成功，产物 `dist/win-unpacked/Chatbox.exe`（FileVersion `1.24.4-custom.0`，193MB）+ `dist/Chatbox-1.24.4-custom.0-portable-win-x64.zip`（160MB）；`node -e` 单独调用回退校验输出 `FALLBACK_OK`；`sh CUSTOMIZATIONS/scripts/check-registry.sh` 全绿
+- **基于上游版本**：v1.24.4 (75bb9355)
+
+### 2026-12-11 - CUSTOM-20261211-002
+- **功能**：新增 `mcp` Web Search 供应商——内置「联网搜索」开关可改由用户配置的 MCP 搜索工具执行，模型侧仍使用 `web_search` 工具与原有结果结构
+- **改动文件**：`packages/chatbox-core/src/domain/settings/settings-schema.ts`、`settings-defaults.ts`、`src/renderer/packages/web-search/mcp-search.ts`（新增）、`index.ts`、`base.ts`、`constants.ts`、`configuration-issue.ts`、`src/renderer/routes/settings/web-search.tsx`、`src/renderer/components/InputBox/AgentModePanel.tsx`、`packages/chatbox-i18n/src/locales/*/translation.json`（15 个）、`mcp-search.test.ts`（新增）、`configuration-issue.test.ts`
+- **详细说明**：
+  - 设置：`webSearch.provider` 增加 `'mcp'`，新增 `mcpServerId` / `mcpToolName` / `mcpQueryArg`（默认 `query`）/ `mcpMaxResults`（默认 5）；旧配置因 `z.enum(...).catch('build-in')` 不受影响
+  - 执行链路：`web_search` 工具不变 → `webSearchExecutor` → `getSearchProviders()` 的 `mcp` 分支校验 server 已启用且 tool 已配置 → `MCPSearch.search()` 直接调用 `mcpController.getServer(serverId).getAvailableTools()[toolName]`，不要求 Agent Mode，也不把其他 MCP 工具暴露给聊天模型
+  - 结果归一化：优先 `structuredContent`，其次 `content[].text` 中的 JSON，支持 `results/items/data/...` 数组与 `title/name`、`url/link`、`snippet/content/summary` 等字段别名；无结构化结果时退化为单条文本结果并提取首个 URL；若顶层有 `answer`/`output_text` 等正文字段，则作为首条结果保留（适配 ZWebSearch 的 `answer + citations` 结构）
+  - 上下文控制：MCP provider 的 `snippetMaxLength=4000`（普通供应商仍 150），`mcpMaxResults` 默认 5、上限 10；缓存 key 含 server/tool/queryArg
+  - 错误处理：server 未配置/未运行/未启用、tool 不存在、MCP 返回 `isError` 都会抛出带可用工具列表或服务器状态的明确错误，不静默返回空结果
+  - UI：设置 → Web Search 选择 MCP 后显示服务器/工具下拉、query 参数名、最大结果数、连接测试；`AgentModePanel` 的可用性判定接入已启用 server 列表；MCP 为桌面端功能，移动端隐藏选项
+  - 限制：第一阶段不支持 `parse_link`（不加入 `PROVIDERS_WITH_PARSE_LINK`）；MCP 服务器需先在 Settings → MCP 中添加并启用
+- **验证方式**：`pnpm run check` 0 错误；`pnpm run build` 成功；新增/相关 vitest 109 测全过（mcp-search 10、configuration-issue 3、index 8、AgentModePanel/Button/Banner 88）；`pnpm run lint` 108 errors 与上游 v1.24.4 基线一致（新增代码未增加 error）
+- **基于上游版本**：v1.24.4 (75bb9355)
 
 ### 2026-12-11 - CUSTOM-20261211-001
 - **功能**：同步上游正式版 v1.23.0 → v1.24.4（跨版本线升级），并把全部自定义改动迁移到新 API/新目录结构

@@ -17,6 +17,9 @@
 const { execSync } = require('child_process')
 const path = require('path')
 const fs = require('fs')
+// [CUSTOM-BEGIN] CUSTOM-20261211-003 - fallback verification against root pnpm-lock.yaml
+const yaml = require('yaml')
+// [CUSTOM-END] CUSTOM-20261211-003
 const { verifyInstalledRuntimeDeps } = require('./runtime-deps.cjs')
 
 exports.default = async function ensureAppDeps(context) {
@@ -61,14 +64,26 @@ function readProjectNpmrc(projectDir) {
 function getProjectRegistry(projectDir, options = {}) {
   const readNpmrc = options.readNpmrc || readProjectNpmrc
   let registry = ''
-  for (const line of readNpmrc(projectDir).split(/\r?\n/)) {
+  let contents = ''
+  try {
+    contents = readNpmrc(projectDir)
+  } catch {
+    contents = ''
+  }
+  for (const line of contents.split(/\r?\n/)) {
     const separator = line.indexOf('=')
     if (separator >= 0 && line.slice(0, separator).trim() === 'registry') {
       registry = line.slice(separator + 1).trim()
     }
   }
   if (!registry) {
-    throw new Error('[ensure-app-deps] workspace .npmrc must configure a default registry')
+    // [CUSTOM-BEGIN] CUSTOM-20261211-003 - a missing/misconfigured .npmrc must not block custom packaging
+    const fallbackRegistry = 'https://registry.npmjs.org/'
+    console.warn(
+      `[ensure-app-deps] workspace .npmrc has no registry=; falling back to ${fallbackRegistry}`,
+    )
+    return fallbackRegistry
+    // [CUSTOM-END] CUSTOM-20261211-003
   }
   return registry
 }
@@ -131,13 +146,16 @@ function verifyVersionsMatchPnpmWorkspace(appDir, options = {}) {
   walk(Array.isArray(pnpmList) ? pnpmList[0] : pnpmList)
 
   if (pnpmVersions.size === 0) {
-    // Fail closed: an empty tree means the check saw nothing to compare, which
-    // would silently report every skew as verified. Better to fail the build
-    // than to ship a package with missing runtime dependencies again.
-    throw new Error(
-      '[ensure-app-deps] pnpm list returned no production dependencies — cannot verify version alignment with the pnpm workspace lockfile. ' +
-        'Run `pnpm list --prod --json --lockfile-only` in release/app/ to debug.',
+    // [CUSTOM-BEGIN] CUSTOM-20261211-003 - v1.24.4 removed release/app from pnpm-workspace.yaml,
+    // so `pnpm list --lockfile-only` there returns an empty tree. Fall back to comparing the
+    // npm lockfile versions against the root pnpm-lock.yaml package keys instead of failing.
+    verifyVersionsAgainstPnpmLockfile(appDir)
+    console.log(
+      '[ensure-app-deps] verified dependency versions against root pnpm-lock.yaml ' +
+        '(fallback: release/app is not a pnpm workspace importer)',
     )
+    return
+    // [CUSTOM-END] CUSTOM-20261211-003
   }
 
   const npmLock = JSON.parse(fs.readFileSync(path.join(appDir, 'package-lock.json'), 'utf8'))
@@ -164,6 +182,59 @@ function verifyVersionsMatchPnpmWorkspace(appDir, options = {}) {
 
   console.log('[ensure-app-deps] verified dependency versions match pnpm workspace lockfile')
 }
+
+// [CUSTOM-BEGIN] CUSTOM-20261211-003 - fallback for repos where release/app is not a pnpm importer
+function readPnpmLockfileVersions(appDir) {
+  const lockfilePath = path.join(appDir, '..', '..', 'pnpm-lock.yaml')
+  const lockfile = yaml.parse(fs.readFileSync(lockfilePath, 'utf8'))
+  const versions = new Map()
+  for (const section of [lockfile.packages, lockfile.snapshots]) {
+    if (!section || typeof section !== 'object') continue
+    for (const key of Object.keys(section)) {
+      const cleanKey = key.split('(')[0]
+      const versionSeparator = cleanKey.lastIndexOf('@')
+      if (versionSeparator <= 0) continue
+      const name = cleanKey.slice(0, versionSeparator)
+      const version = cleanKey.slice(versionSeparator + 1)
+      if (!name || !version) continue
+      let nameVersions = versions.get(name)
+      if (!nameVersions) {
+        nameVersions = new Set()
+        versions.set(name, nameVersions)
+      }
+      nameVersions.add(version)
+    }
+  }
+  return versions
+}
+
+function npmPackageName(lockPath) {
+  const match = lockPath.match(/(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/]+)$/)
+  return match ? match[1] : null
+}
+
+function verifyVersionsAgainstPnpmLockfile(appDir) {
+  const pnpmVersions = readPnpmLockfileVersions(appDir)
+  const npmLock = JSON.parse(fs.readFileSync(path.join(appDir, 'package-lock.json'), 'utf8'))
+  const mismatches = []
+  for (const [lockPath, entry] of Object.entries(npmLock.packages || {})) {
+    if (!lockPath || entry.dev || entry.devOptional || entry.peer) continue
+    const name = npmPackageName(lockPath)
+    if (!name || name.startsWith('@types/') || name === 'undici-types') continue
+    if (!entry.version) continue
+    const versions = pnpmVersions.get(name)
+    if (!versions || !versions.has(entry.version)) {
+      mismatches.push(`  ${name}: npm lock ${entry.version} not found in pnpm-lock.yaml`)
+    }
+  }
+  if (mismatches.length > 0) {
+    throw new Error(
+      `[ensure-app-deps] version skew between release/app/package-lock.json and pnpm-lock.yaml:\n${mismatches.join('\n')}\n` +
+        'Align the versions (e.g. via "overrides" in release/app/package.json), otherwise the packaged app will silently miss runtime dependencies.',
+    )
+  }
+}
+// [CUSTOM-END] CUSTOM-20261211-003
 
 exports.verifyVersionsMatchPnpmWorkspace = verifyVersionsMatchPnpmWorkspace
 exports.getProjectRegistry = getProjectRegistry

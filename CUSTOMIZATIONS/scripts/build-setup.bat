@@ -90,6 +90,10 @@ rem Retry loop (CUSTOM-20260903-009): antivirus (e.g. Huorong) scans the freshly
 rem written Chatbox.exe and briefly locks it; rcedit then fails with
 rem "Unable to commit changes". electron-builder's 3 quick retries fall inside
 rem the scan window, so retry the whole builder run with a backoff instead.
+rem Remove a previous Setup.exe for this version first: if electron-builder
+rem fails, a stale installer must not be mistaken for this run's output.
+if exist "dist\Chatbox-%APP_VERSION%-Setup.exe" del /F /Q "dist\Chatbox-%APP_VERSION%-Setup.exe"
+if exist "dist\Chatbox-%APP_VERSION%-Setup.exe.blockmap" del /F /Q "dist\Chatbox-%APP_VERSION%-Setup.exe.blockmap"
 set "EB_TRIES=0"
 :PackageRun
 call npx cross-env UPDATE_CHANNEL=alpha electron-builder build --publish never --win -c.directories.output=dist %EXTRA_ARGS%
@@ -97,7 +101,9 @@ if not errorlevel 1 goto :PackageDone
 set /a EB_TRIES+=1
 if %EB_TRIES% GEQ 3 goto :PackageFailed
 echo [WARN] electron-builder failed ^(try %EB_TRIES%/3^). Antivirus may be scanning the output; waiting 15s before retry...
-timeout /t 15 /nobreak >nul
+rem Use the Windows timeout explicitly: Git Bash / MSYS may put GNU timeout.exe
+rem first on PATH, which rejects the "/t" flag.
+"%SystemRoot%\System32\timeout.exe" /t 15 /nobreak >nul
 goto :PackageRun
 :PackageDone
 

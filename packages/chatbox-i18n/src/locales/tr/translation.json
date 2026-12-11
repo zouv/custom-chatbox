@@ -158,6 +158,8 @@
   "Auto Compaction": "Otomatik Sıkıştırma",
   "Auto-collapse code blocks": "Kod bloklarını otomatik daralt",
   "Auto-Generate Chat Titles": "Sohbet Başlıklarını Otomatik Oluştur",
+  "Auto-Name New Topics of Copilot Chats": "Copilot Sohbetlerinin Yeni Konularını Otomatik Adlandır",
+  "When on, new topics of Copilot chats are named by the Default Thread Naming Model instead of the Copilot name.": "Açıkken, Copilot sohbetlerinin yeni konuları Copilot adı yerine Varsayılan Konu Adlandırma Modeli tarafından adlandırılır.",
   "Auto-preview artifacts": "Oluşturulan içerikleri otomatik önizle",
   "Auto-deny in {{count}}s": "{{count}} sn sonra otomatik reddedilecek",
   "Countdown paused": "Geri sayım duraklatıldı",
@@ -2005,5 +2007,17 @@
   "Chatbox AI license missing for signed-out user": "<strong>Lütfen giriş yapın</strong><br/>Chatbox AI tarafından sağlanan bir modeli kullanıyorsunuz. Hemen kullanmaya başlamak için giriş yapın.<br/><OpenChatboxLoginButton>Chatbox AI'a giriş yap</OpenChatboxLoginButton>",
   "Chatbox AI license missing for signed-in user": "<strong>Chatbox AI hesabı yok</strong><br/>Bir Chatbox AI modeli kullanıyorsunuz. Hemen kullanmaya başlamak için ücretsiz planı alın.<br/><OpenClaimFreePlanButton>Ücretsiz planı al</OpenClaimFreePlanButton>",
   "Chatbox AI manual license not found": "<strong>Chatbox AI lisansı bulunamadı</strong><br/>Elle girdiğiniz Chatbox AI lisans anahtarını kontrol edip tekrar deneyin.<br/><OpenManualLicenseButton>Lisans anahtarını yeniden gir</OpenManualLicenseButton>",
-  "After claiming your free plan, open Chatbox AI settings to activate it": "Ücretsiz planı aldıktan sonra etkinleştirmek için <OpenChatboxSettingsButton>Chatbox AI ayarlarını açın</OpenChatboxSettingsButton>."
+  "After claiming your free plan, open Chatbox AI settings to activate it": "Ücretsiz planı aldıktan sonra etkinleştirmek için <OpenChatboxSettingsButton>Chatbox AI ayarlarını açın</OpenChatboxSettingsButton>.",
+  "MCP Search": "MCP Arama",
+  "MCP Server": "MCP Sunucusu",
+  "MCP Tool": "MCP Aracı",
+  "Search Query Argument": "Arama Sorgusu Bağımsız Değişkeni",
+  "The MCP tool parameter that receives the search query.": "Arama sorgusunu alan MCP aracı parametresi.",
+  "Choose an enabled MCP server that exposes a search tool.": "Arama aracı sunan etkin bir MCP sunucusu seçin.",
+  "The MCP tool that performs the web search.": "Web aramasını gerçekleştiren MCP aracı.",
+  "Select a server": "Sunucu seçin",
+  "Select a tool": "Araç seçin",
+  "Enable the selected server in MCP settings first.": "Önce MCP ayarlarından seçili sunucuyu etkinleştirin.",
+  "disabled": "devre dışı",
+  "Custom build": "Özel yapı"
 }

@@ -2007,5 +2007,17 @@
   "Chatbox AI license missing for signed-out user": "<strong>로그인해 주세요</strong><br/>Chatbox AI에서 제공하는 모델을 사용하고 있습니다. 로그인하면 바로 사용할 수 있습니다.<br/><OpenChatboxLoginButton>Chatbox AI 로그인</OpenChatboxLoginButton>",
   "Chatbox AI license missing for signed-in user": "<strong>Chatbox AI 계정이 없습니다</strong><br/>Chatbox AI 모델을 사용하고 있습니다. 무료 플랜을 받으면 바로 사용할 수 있습니다.<br/><OpenClaimFreePlanButton>무료 플랜 받기</OpenClaimFreePlanButton>",
   "Chatbox AI manual license not found": "<strong>Chatbox AI 라이선스를 찾을 수 없습니다</strong><br/>직접 입력한 Chatbox AI 라이선스 키를 확인하고 다시 시도하세요.<br/><OpenManualLicenseButton>라이선스 키 다시 입력</OpenManualLicenseButton>",
-  "After claiming your free plan, open Chatbox AI settings to activate it": "무료 플랜을 받은 후 <OpenChatboxSettingsButton>Chatbox AI 설정을 열어</OpenChatboxSettingsButton> 활성화하세요."
+  "After claiming your free plan, open Chatbox AI settings to activate it": "무료 플랜을 받은 후 <OpenChatboxSettingsButton>Chatbox AI 설정을 열어</OpenChatboxSettingsButton> 활성화하세요.",
+  "MCP Search": "MCP 검색",
+  "MCP Server": "MCP 서버",
+  "MCP Tool": "MCP 도구",
+  "Search Query Argument": "검색 쿼리 인수",
+  "The MCP tool parameter that receives the search query.": "검색 쿼리를 받는 MCP 도구 매개변수입니다.",
+  "Choose an enabled MCP server that exposes a search tool.": "검색 도구를 제공하는 활성화된 MCP 서버를 선택하세요.",
+  "The MCP tool that performs the web search.": "웹 검색을 수행하는 MCP 도구입니다.",
+  "Select a server": "서버 선택",
+  "Select a tool": "도구 선택",
+  "Enable the selected server in MCP settings first.": "먼저 MCP 설정에서 선택한 서버를 활성화하세요.",
+  "disabled": "비활성화됨",
+  "Custom build": "사용자 지정 빌드"
 }

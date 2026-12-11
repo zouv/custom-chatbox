@@ -2007,5 +2007,17 @@
   "Chatbox AI license missing for signed-out user": "<strong>Logga in</strong><br/>Du använder en modell från Chatbox AI. Logga in för att börja använda den direkt.<br/><OpenChatboxLoginButton>Logga in på Chatbox AI</OpenChatboxLoginButton>",
   "Chatbox AI license missing for signed-in user": "<strong>Inget Chatbox AI-konto</strong><br/>Du använder en Chatbox AI-modell. Skaffa gratisplanen för att börja använda den direkt.<br/><OpenClaimFreePlanButton>Skaffa gratisplanen</OpenClaimFreePlanButton>",
   "Chatbox AI manual license not found": "<strong>Chatbox AI-licensen hittades inte</strong><br/>Kontrollera den manuellt angivna Chatbox AI-licensnyckeln och försök igen.<br/><OpenManualLicenseButton>Ange licensnyckeln igen</OpenManualLicenseButton>",
-  "After claiming your free plan, open Chatbox AI settings to activate it": "När du har hämtat gratisplanen, <OpenChatboxSettingsButton>öppna Chatbox AI-inställningarna</OpenChatboxSettingsButton> för att aktivera den."
+  "After claiming your free plan, open Chatbox AI settings to activate it": "När du har hämtat gratisplanen, <OpenChatboxSettingsButton>öppna Chatbox AI-inställningarna</OpenChatboxSettingsButton> för att aktivera den.",
+  "MCP Search": "MCP-sökning",
+  "MCP Server": "MCP-server",
+  "MCP Tool": "MCP-verktyg",
+  "Search Query Argument": "Sökfrågeargument",
+  "The MCP tool parameter that receives the search query.": "MCP-verktygsparametern som tar emot sökfrågan.",
+  "Choose an enabled MCP server that exposes a search tool.": "Välj en aktiverad MCP-server som tillhandahåller ett sökverktyg.",
+  "The MCP tool that performs the web search.": "MCP-verktyget som utför webbsökningen.",
+  "Select a server": "Välj en server",
+  "Select a tool": "Välj ett verktyg",
+  "Enable the selected server in MCP settings first.": "Aktivera den valda servern i MCP-inställningarna först.",
+  "disabled": "inaktiverad",
+  "Custom build": "Anpassad build"
 }
