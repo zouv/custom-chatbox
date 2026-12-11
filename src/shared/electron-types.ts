@@ -1,8 +1,11 @@
+import type { BuiltInBrowserTabs } from './built-in-browser'
+
 export interface ElectronIPC {
   invoke: (channel: string, ...args: any[]) => Promise<any>
   getPathForFile: (file: File) => string
   onSystemThemeChange: (callback: () => void) => () => void
   onWindowMaximizedChanged: (callback: (_: Electron.IpcRendererEvent, windowMaximized: boolean) => void) => () => void
+  onTaskCloseRequest: (callback: () => void) => () => void
   onWindowShow: (callback: () => void) => () => void
   onWindowFocused: (callback: () => void) => () => void
   onUpdateDownloaded: (callback: () => void) => () => void
@@ -17,6 +20,7 @@ export interface ElectronIPC {
   // [CUSTOM-BEGIN] CUSTOM-20260903-004 - main pushes this when the window-toggle global shortcut fails to register
   onShortcutRegistrationFailed: (callback: (accelerator: string) => void) => () => void
   // [CUSTOM-END] CUSTOM-20260903-004
+  onBuiltInBrowserTabs: (callback: (tabs: BuiltInBrowserTabs) => void) => () => void
 
   // Auto-updater events
   onUpdaterChecking: (callback: () => void) => () => void

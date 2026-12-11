@@ -3,8 +3,8 @@ import { defineProvider } from '../registry'
 import ChatGLM from './models/chatglm'
 
 export const chatGLMProvider = defineProvider({
-  id: ModelProviderEnum.ChatGLM6B,
-  name: 'ChatGLM6B',
+  id: ModelProviderEnum.GLM,
+  name: 'GLM',
   type: ModelProviderType.OpenAI,
   modelsDevProviderId: 'zhipuai',
   curatedModelIds: ['glm-5.2', 'glm-5.1', 'glm-5', 'glm-5v-turbo', 'glm-4.7', 'glm-4.7-flash', 'glm-4.5'],
@@ -70,11 +70,12 @@ export const chatGLMProvider = defineProvider({
         topP: config.settings.topP,
         maxOutputTokens: config.settings.maxTokens,
         stream: config.settings.stream,
+        useProxy: config.dependencies.platformType === 'mobile' || config.providerSetting.useProxy,
       },
       config.dependencies
     )
   },
   getDisplayName: (modelId, providerSettings) => {
-    return `ChatGLM API (${providerSettings?.models?.find((m) => m.modelId === modelId)?.nickname || modelId})`
+    return `GLM (${providerSettings?.models?.find((m) => m.modelId === modelId)?.nickname || modelId})`
   },
 })

@@ -22,7 +22,7 @@
 
 - Electron + React + TypeScript + Vite
 - 包管理器：pnpm（**不要使用 npm 或 yarn**）
-- Node.js：v20.x - v22.x
+- Node.js：v22.x（上游 v1.24.4 要求 >=22.13.0 <23）
 - 代码规范：Biome
 - 测试：Vitest
 - 协议：GPLv3（二次分发必须开源）

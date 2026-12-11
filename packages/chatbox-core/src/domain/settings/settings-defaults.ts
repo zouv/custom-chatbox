@@ -26,7 +26,7 @@ export function createDefaultSettings(): Settings {
     showFirstTokenLatency: false,
     showAvatar: true,
     hideSystemPromptMessage: false,
-    messageLayout: 'bubble',
+    messageLayout: 'classic',
     autoScrollNewMessagesToTop: false,
     userAvatarKey: '',
     defaultAssistantAvatarKey: '',
@@ -54,7 +54,7 @@ export function createDefaultSettings(): Settings {
     autoNameCopilotThreads: false,
     // [CUSTOM-END] CUSTOM-20260903-002
     autoCompaction: true,
-    compactionThreshold: 0.6,
+    compactionThreshold: 0.75,
     pauseOnToolCallLimit: true,
     autoLaunch: false,
     autoUpdate: true,

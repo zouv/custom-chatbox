@@ -70,7 +70,7 @@ CurrentSessionRepository (renderer adapter) ── IndexedDB(localforage) + meta
 | `packages/chatbox-core/src/domain/settings/settings-defaults.ts` | createDefaultSettings | 同上（默认值必须同步） |
 | `src/renderer/routes/settings/chat.tsx` | 设置→对话设置页（功能开关区） | 新开关 UI |
 | `src/renderer/routes/settings/hotkeys.tsx` + `components/Shortcut.tsx` | 快捷键设置页与键位显示 | 快捷键 UI（含 openThreadHistory 条目） |
-| `src/renderer/i18n/locales/*/translation.json` | 14 种语言翻译（**bat 脚本禁忌见 pitfalls #6**） | 新 UI 文案 |
+| `packages/chatbox-i18n/src/locales/*/translation.json` | 14+ 种语言翻译的实际上游路径（v1.24.4 起；旧 `src/renderer/i18n/locales` 已移除） | 新 UI 文案（**bat 脚本禁忌见 pitfalls #6**） |
 
 ---
 
@@ -80,7 +80,7 @@ CurrentSessionRepository (renderer adapter) ── IndexedDB(localforage) + meta
 
 | 我要改的东西 | 关键函数 / 锚点 | 备注 |
 |---|---|---|
-| 命名触发门槛（何时调度 AI 命名） | `SessionNamingService.syncAutoTitle` | CUSTOM 块在此：copilot 会话首轮升级 name-and-thread 的判定（threads 为空才升级） |
+| 命名触发门槛（何时调度 AI 命名） | `SessionNamingService.syncAutoTitle`（v1.24.4 起 async，入参 sessionId） | CUSTOM 块在此：copilot 会话首轮升级 name-and-thread 的判定（`getCurrentThreadIdentity().lastArchivedThreadId` 为空才升级） |
 | 命名资格（Untitled/threadName 语义） | `resolveAutoTitleAction`（auto-title.ts） | `name==='Untitled'` → session-and-thread；否则 threadName 待填 → thread |
 | 写回（只写 threadName 还是连 name） | `SessionNamingService.writeGeneratedName` | mode: 'name-and-thread' \| 'thread' |
 | 命名用哪个模型 | `SessionNamingService.buildSettings` | 优先 globalSettings.threadNamingModel |
@@ -117,7 +117,7 @@ CurrentSessionRepository (renderer adapter) ── IndexedDB(localforage) + meta
 | 自愈重试 | `retryQuickToggleRegistrationIfFailed` + mainWindow 'focus' 事件 | 注册被占后焦点恢复时重试 |
 | 渲染层通知 | `useShortcut.tsx` 里 `platform.onShortcutRegistrationFailed` 订阅 | |
 | 应用内快捷键（key 值 mod+X） | `useShortcut.keyboardShortcut` → `isShortcutPressed` | openThreadHistory（mod+h，打开历史话题抽屉）等都在渲染层 keydown 处理，不走主进程 |
-| 历史话题抽屉开关 | `openThreadHistoryDrawer`（useShortcut.tsx）→ `showThreadHistoryDrawerAtom` | 经 `sessionQueryBridge.getSession` + `isThreadHistoryAvailable` 判定（与 Toolbar 同门槛） |
+| 历史话题面板开关 | `openThreadHistoryDrawer`（useShortcut.tsx）→ `uiStore.openSessionPanel(sessionId, 'threads')` | 经 `sessions.getSessionHeader` + `isActionAvailableInMode('thread-history', ...)` 或归档话题存在性判定（v1.24.4 起上游已删除 ThreadHistoryDrawer） |
 
 ### 2.5 新建会话/新建话题
 
@@ -152,8 +152,8 @@ CurrentSessionRepository (renderer adapter) ── IndexedDB(localforage) + meta
 ### 3.1 搭档会话自动命名（本次自定义核心）
 
 - **需求语义**：`autoNameCopilotThreads` 开启时，搭档会话**首轮对话**用 threadNamingModel 生成话题名并**同时写 name+threadName**（侧栏可见）；后续 New-Thread 轮次回到上游行为（只写 threadName，不动会话名）；关闭时完全跳过命名。
-- **关键坑**：resolveAutoTitleAction 对 copilot 会话永远返回 'thread'（name 非 Untitled）——若只写 threadName，侧栏/标题（读 session.name）看不到任何变化；但无条件升级 session-and-thread 会让 New-Thread 也改会话名。
-- **正确实现**：`syncAutoTitle` 中 `action==='thread' && copilotId && autoNameCopilotThreads && !(session.threads?.length)` 才升级；写保护用 `scheduleCopilotAwareNameAndThreadName`（mayWriteSessionName 放宽到 copilot 会话）。
+- **关键坑**：上游 `syncAutoTitle` 对 copilot 会话永远走 `thread` 路径（name 非 Untitled）——若只写 threadName，侧栏/标题（读 `header.name`）看不到任何变化；但无条件升级 session-and-thread 会让 New-Thread 也改会话名。v1.24.4 起 `SessionHeader` 不再携带 `threads`，首轮判定必须走 `getCurrentThreadIdentity().lastArchivedThreadId`。
+- **正确实现**：`syncAutoTitle` 中 `header.copilotId && autoNameCopilotThreads && !lastArchivedThreadId` 才走 `scheduleCopilotAwareNameAndThreadName`；写保护用该方法的 `isEligible` 放宽 name 写权限，并以 `generate(..., onlyPending=false)` 绕过 `thread-title-commit` 命令层的 Untitled 守卫。
 - **调用链**：`persistStreamingMessage` → session-updated 事件 → `session-ui-effects` → `syncSessionAutoTitle` → `SessionNamingService.syncAutoTitle` → schedule(1s) → `generate`（threadNamingModel.chat）→ `writeGeneratedName`。
 
 ### 3.2 发送→生成链（排查"发出无回复"）

@@ -43,6 +43,9 @@ while IFS= read -r line; do
   if [[ "$line" == "## 变更日志"* ]]; then break; fi
   if $in_table && [[ "$line" == \|* ]]; then
     file="$(echo "$line" | awk -F'|' '{gsub(/^ +| +$/, "", $2); print $2}')"
+    # 已废弃/已由上游原生支持的条目不再要求代码标记（历史保留在总览与变更日志）
+    status="$(echo "$line" | awk -F'|' '{gsub(/^ +| +$/, "", $7); print $7}')"
+    [[ "$status" == "merged-upstream" || "$status" == "deprecated" ]] && continue
     [[ "$file" == "" || "$file" == 文件* || "$file" == --* ]] && continue
     # 聚合行「DIR/（a、b、c）」或通配「DIR/*」：登记目录前缀
     if [[ "$file" == *"（"* || "$file" == *"*"* ]]; then
@@ -68,7 +71,7 @@ for file in "${!CODE_MARKERS[@]}"; do
   found=0
   for doc in "${!DOC_FILES[@]}"; do
     [[ "$rel" == "$doc" ]] && { found=1; break; }
-    # 相对通配行（如 src/renderer/i18n/locales/*/translation.json）
+    # 相对通配行（如 packages/chatbox-i18n/src/locales/*/translation.json）
     if [[ "$doc" == *"*"* ]]; then
       wprefix="${doc%%\**}"
       [[ "$rel" == "${wprefix}"* ]] && { found=1; break; }
@@ -111,7 +114,7 @@ done
 # 聚合行抽查一条成员文件是否含标记
 for doc in "${!DOC_FILES[@]}"; do
   if [[ "$doc" == *"（14 个）"* ]]; then
-    sample="${PROJECT_ROOT}/src/renderer/i18n/locales/zh-Hans/translation.json"
+    sample="${PROJECT_ROOT}/packages/chatbox-i18n/src/locales/zh-Hans/translation.json"
     if ! grep -q "Auto-Name New Topics" "$sample" 2>/dev/null; then
       echo "  [I18N-KEY-MISSING] zh-Hans/translation.json 缺 Auto-Name 键"
       errors=$((errors+1))

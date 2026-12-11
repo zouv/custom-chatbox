@@ -81,7 +81,7 @@
 - **日期**：2026-09-03（autoNameCopilotThreads）
 - **坑点**：
   1. schema（settings-schema.ts）与 defaults（settings-defaults.ts）**必须同时加**，缺 defaults 会导致 `pnpm run dev` 首启 parse 报缺字段（catch 兜底后行为不一致）；
-  2. 开关 UI 文案用 `t('key')`，**14 个语言文件都要加键**（`src/renderer/i18n/locales/*/translation.json`，键放 "Auto-Generate Chat Titles" 旁边）；缺键时界面直接显示英文原文；
+  2. 开关 UI 文案用 `t('key')`，**全部语言文件都要加键**（v1.24.4 起路径为 `packages/chatbox-i18n/src/locales/*/translation.json`，旧 `src/renderer/i18n/locales` 已移除；键放 "Auto-Generate Chat Titles" 旁边）；缺键时界面直接显示英文原文；
   3. 全局设置放 `SettingsSchema` 层（不要进 `GlobalSessionSettingsSchema`，否则会随会话下发并与会话设置合并）。
 
 ## 9. 杀软实时扫描锁住刚写出的 exe → rcedit「Unable to commit changes」

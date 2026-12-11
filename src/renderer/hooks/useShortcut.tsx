@@ -1,4 +1,4 @@
-import { isThreadHistoryAvailable, resolveSessionMode } from '@chatbox/core/session/mode-policy'
+import { isActionAvailableInMode, resolveSessionMode } from '@chatbox/core/session/mode-policy'
 import { getDefaultStore } from 'jotai'
 import { useEffect } from 'react'
 import { rendererApplication } from '@/app/renderer-application'
@@ -7,7 +7,7 @@ import { router } from '@/router'
 import { uiStore } from '@/stores/uiStore'
 import { getOS } from '../packages/navigator'
 import platform from '../platform'
-import { currentSessionIdAtom, showThreadHistoryDrawerAtom } from '../stores/atoms'
+import { currentSessionIdAtom } from '../stores/atoms'
 import { getSessionAgentModeEntry } from '../stores/session/agent-mode'
 import { switchToIndex, switchToNext } from '../stores/session/crud'
 import { startNewThread } from '../stores/session/threads'
@@ -44,26 +44,65 @@ function getRouteSessionId() {
   return sessionRouteMatch?.[1] ? decodeURIComponent(sessionRouteMatch[1]) : null
 }
 
-// [CUSTOM-BEGIN] CUSTOM-20260903-008 - Ctrl/Cmd+H opens the thread history drawer
-// Mirrors Toolbar's gating: the drawer only renders when thread history is
+// [CUSTOM-BEGIN] CUSTOM-20260903-008 - Ctrl/Cmd+H opens the thread history panel
+// Mirrors Toolbar's gating: the panel only opens when thread history is
 // available for the current session (work-mode sessions with no archived
-// threads have no drawer to open).
+// threads have no history to show).
 async function openThreadHistoryDrawer() {
   const sessionId = getRouteSessionId() ?? getDefaultStore().get(currentSessionIdAtom)
   if (!sessionId) {
     return
   }
-  const session = await rendererApplication.sessionQueryBridge.getSession(sessionId)
-  if (!session) {
+  const read = await rendererApplication.sessions.getSessionHeader(sessionId).catch(() => null)
+  if (!read) {
     return
   }
-  const agentModeEntry = getSessionAgentModeEntry(sessionId, session)
-  if (!isThreadHistoryAvailable(session, resolveSessionMode(agentModeEntry.value))) {
+  const agentModeEntry = getSessionAgentModeEntry(sessionId, read.header)
+  const threadPage = await rendererApplication.sessions
+    .readSessionThreadSummariesPage({ sessionId, limit: 2 })
+    .catch(() => null)
+  const hasArchivedThreads = threadPage?.threads.some((thread) => thread.threadOrder >= 0) ?? false
+  if (!isActionAvailableInMode('thread-history', resolveSessionMode(agentModeEntry.value)) && !hasArchivedThreads) {
     return
   }
-  getDefaultStore().set(showThreadHistoryDrawerAtom, true)
+  uiStore.getState().openSessionPanel(sessionId, 'threads')
 }
 // [CUSTOM-END] CUSTOM-20260903-008
+
+function isVisible(element: HTMLElement) {
+  for (let current: HTMLElement | null = element; current; current = current.parentElement) {
+    if (current.hidden || current.getAttribute('aria-hidden') === 'true') {
+      return false
+    }
+    const style = window.getComputedStyle(current)
+    if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') {
+      return false
+    }
+  }
+  return true
+}
+
+function hasVisibleDialog() {
+  return Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).some(isVisible)
+}
+
+function isEditableElement(element: Element) {
+  return (
+    element instanceof HTMLElement &&
+    (element.tagName === 'INPUT' ||
+      element.tagName === 'TEXTAREA' ||
+      element.tagName === 'SELECT' ||
+      element.isContentEditable)
+  )
+}
+
+function shouldAutoFocusMessageInput() {
+  if (hasVisibleDialog()) {
+    return false
+  }
+  const active = document.activeElement
+  return !active || active.id === dom.messageInputID || !isEditableElement(active)
+}
 
 export default function useShortcut() {
   const isSmallScreen = useIsSmallScreen()
@@ -74,7 +113,7 @@ export default function useShortcut() {
     }
     const focusMessageInput = () => {
       // 大屏幕下，窗口显示时自动聚焦输入框
-      if (!isSmallScreen) {
+      if (!isSmallScreen && shouldAutoFocusMessageInput()) {
         dom.focusMessageInput()
       }
     }

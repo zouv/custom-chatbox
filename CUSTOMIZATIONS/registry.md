@@ -1,11 +1,11 @@
 ---
-current_upstream_version: "v1.23.0"
-current_upstream_commit: "61191ae783aa629d83b7001634350ac29a7f10d0"
-custom_version: "1.23.0-custom.3"
-last_merge_date: "2026-09-02"
+current_upstream_version: "v1.24.4"
+current_upstream_commit: "75bb9355f826f9070ff5c53527674aab93eb8b9f"
+custom_version: "1.24.4-custom.0"
+last_merge_date: "2026-12-11"
 last_release_version: "v1.23.0-custom.3"
 last_release_date: "2026-09-15"
-vendor_branch: "vendor/v1.23.x"
+vendor_branch: "vendor/v1.24.x"
 upstream_remote: "https://github.com/chatboxai/chatbox.git"
 ---
 
@@ -47,26 +47,27 @@ upstream_remote: "https://github.com/chatboxai/chatbox.git"
 |------|-------------|--------|-------------------|---------|------|
 | packages/chatbox-core/src/domain/settings/settings-schema.ts | 002/008/20260907-001 | 20260902-001→002→008→20260907-001 | quickToggle 预设新增 Alt+Shift+Space、Super+Shift+Space 与 Shift+Alt+C；ShortcutSettingSchema 新增 openThreadHistory（z.string().default('mod+h')）；SettingsSchema 新增 autoNameCopilotThreads（boolean，default false） | merge-manual | active |
 | packages/chatbox-core/src/domain/settings/settings-defaults.ts | 002/008 | 002→008 | createDefaultSettings 含 autoNameCopilotThreads: false 与 shortcuts.openThreadHistory: 'mod+h'（与 schema 必须同步） | merge-manual | active |
-| packages/chatbox-core/src/application/session/SessionNamingService.ts | 006 | 20260903-002→004→006 | syncAutoTitle 内搭档命名门槛：开关关闭时 copilot 会话跳过 thread 命名；开启时仅"无归档话题的会话首轮"升级 name-and-thread（写 name+threadName），话题轮次保持上游 thread-only；scheduleCopilotAwareNameAndThreadName 放宽 Untitled 写保护 | merge-manual | active |
+| packages/chatbox-core/src/application/session/SessionNamingService.ts | 006 | 20260903-002→004→006 | syncAutoTitle（v1.24.4 起为 async sessionId + SessionHeaderRead）内搭档命名门槛：开关关闭时 copilot 会话跳过 thread 命名；开启时仅"无归档话题的会话首轮"（getCurrentThreadIdentity().lastArchivedThreadId 为空）升级 name-and-thread（写 name+threadName），话题轮次保持上游 thread-only；scheduleCopilotAwareNameAndThreadName 放宽 Untitled 写保护，并以 onlyPending=false 绕过命令层的 Untitled 守卫 | merge-manual | active |
 | packages/chatbox-core/src/application/session/SessionNamingService.test.ts | （测试文件，无标记） | 002→004→006 | 命名门槛/升级/新话题排除共 5 个自定义用例 | keep-ours | active |
 | src/renderer/routes/settings/chat.tsx | 002 | 002 | 对话设置→功能：「使用搭档的新话题开启自动命名」开关（默认关） | merge-manual | active |
 | src/renderer/components/Shortcut.tsx | 002/008 | 002→008 | formatKey 增加 super→Win（Windows）/Super（Linux）显示映射；ShortcutConfig 新增「历史话题」条目（name: openThreadHistory，只读展示，复用现有 Thread History i18n 键） | merge-manual | active |
-| src/renderer/i18n/locales/*/translation.json（14 个） | （无标记，已知缺口） | 002 | 每语言新增 2 个键：Auto-Name New Topics of Copilot Chats 及其描述 | merge-manual | active |
+| packages/chatbox-i18n/src/locales/*/translation.json（14 个） | （无标记，已知缺口） | 002 | 每语言新增 2 个键：Auto-Name New Topics of Copilot Chats 及其描述（v1.24.4 起路径由 src/renderer/i18n/locales 迁移至此，合并自动携带） | merge-manual | active |
 | src/main/main.ts | 004 | 004 | registerShortcuts 记录注册结果日志、失败经 shortcut-registration-failed 推渲染层、窗口 focus 自愈重试（lastQuickToggleRegistrationFailed） | merge-manual | active |
 | src/preload/index.ts | 004 | 004 | 暴露 onShortcutRegistrationFailed（createListener） | merge-manual | active |
 | src/shared/electron-types.ts | 004 | 004 | ElectronIPC 接口加 onShortcutRegistrationFailed | merge-manual | active |
 | src/renderer/platform/interfaces.ts | 004 | 004 | Platform 接口加 onShortcutRegistrationFailed（可选） | merge-manual | active |
 | src/renderer/platform/desktop_platform.ts | 004 | 004 | DesktopPlatform 实现 onShortcutRegistrationFailed | merge-manual | active |
 | src/renderer/hooks/useShortcut.tsx | 004/008 | 004→008 | 订阅 shortcut-registration-failed 弹 toast（带设置跳转）；读设置改用 getSettingsSnapshot；keyboardShortcut 新增 isShortcutPressed(openThreadHistory) → openThreadHistoryDrawer（经 sessionQueryBridge 取 session、isThreadHistoryAvailable 判定后设 showThreadHistoryDrawerAtom=true） | merge-manual | active |
-| packages/chatbox-react/src/stores/createSettingsStore.ts | 005 | 005 | service.subscribe 回声改函数式合并（保留 action 方法，防 state 被整体替换丢 action） | merge-manual | active |
+| packages/chatbox-react/src/stores/createSettingsStore.ts | （无标记） | 005 | 上游 v1.24.4 已用 replaceSettingsProjection 保留 action 方法，custom 回声修复被原生替代；getSettingsSnapshot 仍作为渲染层安全访问器保留 | keep-theirs | merged-upstream |
 | src/renderer/stores/settingsStore.ts | 005 | 005 | 新增 getSettingsSnapshot()：action 可用走 getSettings()，否则直接读 state 字段（命令式读设置的唯一合法入口） | merge-manual | active |
 | src/renderer/stores/sessionHelpers.ts | 005 | 005 | initEmptyChatSession 容错读设置（getSettings 不可用时读 state） | merge-manual | active |
 | src/renderer/stores/session/messages.ts | 005 | 005 | submitNewUserMessageUnlocked 读设置改 getSettingsSnapshot（防生成链中断） | merge-manual | active |
 | src/renderer/stores/session/generation.ts | 005 | 005 | 同上（genMessageContext 内） | merge-manual | active |
-| src/renderer/stores/session/session-settings.ts | 005 | 005 | 同上（getSessionSettings 内） | merge-manual | active |
+| src/renderer/stores/session/session-settings.ts | 005 | 005 | 同上（getSessionSettings / getSessionTokenModel 内） | merge-manual | active |
+| src/renderer/stores/session/naming.ts | 006 | 006 | SessionNamingService 组装时补 getCurrentThreadIdentity，用于判定"无归档话题的会话首轮" | merge-manual | active |
 | src/renderer/stores/session/tools-builder.ts | 005 | 005 | 3 处裸调用改 getSettingsSnapshot | merge-manual | active |
 | src/renderer/components/InputBox/useModelToolCapabilities.ts | 005 | 005 | 同上 | merge-manual | active |
-| src/renderer/stores/imageGenerationActions.ts | 005 | 005 | 同上 | merge-manual | active |
+| src/renderer/stores/imageGenerationActions.ts | （无标记） | 005 | 上游 v1.24.4 将图像生成重写到 ImageGenerationService（generateImages 删除），custom 的 getSettingsSnapshot 替换点随代码移除 | keep-theirs | merged-upstream |
 | src/renderer/packages/context-management/summary-generator.ts | 005 | 005 | 3 处同上 | merge-manual | active |
 | src/renderer/packages/model-calls/command-explanation.ts | 005 | 005 | 同上 | merge-manual | active |
 | src/renderer/packages/model-setting-utils/util.ts | 005 | 005 | 同上（setState 保留原样） | merge-manual | active |
@@ -83,6 +84,27 @@ upstream_remote: "https://github.com/chatboxai/chatbox.git"
 ---
 
 ## 变更日志
+
+### 2026-12-11 - CUSTOM-20261211-001
+- **功能**：同步上游正式版 v1.23.0 → v1.24.4（跨版本线升级），并把全部自定义改动迁移到新 API/新目录结构
+- **改动文件**：vendor/v1.24.x（新建）、custom/main、12 个冲突文件：`.gitignore`、`release/app/package.json`、`packages/chatbox-core/src/application/session/SessionNamingService.ts`、`SessionNamingService.test.ts`、`packages/chatbox-react/src/stores/createSettingsStore.ts`、`src/preload/index.ts`、`src/renderer/hooks/useShortcut.tsx`、`src/renderer/routes/settings/chat.tsx`、`src/renderer/stores/session/generation.ts`、`session-settings.ts`、`sessionHelpers.ts`、`src/renderer/stores/imageGenerationActions.ts`、`src/renderer/stores/session/tools-builder.ts`、`src/shared/electron-types.ts`；另更新若干测试 mock 与 registry/architecture
+- **详细说明**：
+  - 目标版本：`v1.24.4`（75bb9355，2026-11-12 发布）；上游改动规模 1710 文件 / +200722 / -46086
+  - 合并方式：按 `chatbox-merge-upstream` skill 的 vendor 分支 + 临时 `merge/upstream-v1.24.4-20261211` 分支执行；`git merge-tree` 预演显示仅 12 个冲突，且 git rename 检测能把 i18n 自定义键从 `src/renderer/i18n/locales/*` 自动带到新路径 `packages/chatbox-i18n/src/locales/*`，因此采用三方合并而非逐 commit cherry-pick（后者会在 21 个自定义提交上反复冲突于已移动文件）
+  - 采用上游并移除自定义块：
+    - `createSettingsStore.ts`：上游新增 `replaceSettingsProjection`，原生保留 setSettings/getSettings/hydrate/destroy，CUSTOM-20260903-005 的回声修复被替代（状态改 `merged-upstream`）
+    - `imageGenerationActions.ts`：上游把图像生成重写到 `ImageGenerationService`，custom 修改的 `generateImages` 已删除（状态改 `merged-upstream`）
+    - `chat.tsx` / `sessionHelpers.ts` / `generation.ts` / `session-settings.ts`：上游重构后以 theirs 为基础，重新补回 `getSettingsSnapshot()` 读取点（命令式读设置规则不变）
+  - 自定义逻辑迁移：
+    - `SessionNamingService.syncAutoTitle` 从同步 `(session)` 改为异步 `(sessionId)` + `SessionHeaderRead`；copilot 首轮判定改用 `getCurrentThreadIdentity().lastArchivedThreadId`（不再有 `session.threads`），并给 `generate()` 增加 `onlyPending` 覆盖参数，绕过命令层 name-and-thread 的 Untitled 守卫
+    - Ctrl/Cmd+H 历史话题：上游删除 `ThreadHistoryDrawer` / `showThreadHistoryDrawerAtom` / `isThreadHistoryAvailable`，改为 `uiStore.openSessionPanel(sessionId, 'threads')`，门槛改为 `isActionAvailableInMode('thread-history', ...)` 或存在归档话题
+    - `tools-builder.ts`：保留 getSettingsSnapshot，同时接入上游新增的 built-in browser toolset skills
+    - `.gitignore`、`preload/index.ts`、`electron-types.ts`：自定义块与上游新增行并存
+  - 版本号：`package.json` / `release/app/package.json` → `1.24.4-custom.0`（尚未发布，`last_release_version` 保持 v1.23.0-custom.3）
+  - 测试 mock：`getSettingsSnapshot` 补充到 `session-actions`、`summary-generator`、`mobile-send-batch`、`generation-locking`、`storage-cleanup-unmigrated-session`、`messages`、`attachment-ownership`、`sessionHelpers` 等 settingsStore mock
+  - `check-registry.sh`：跳过 `merged-upstream` / `deprecated` 条目的标记校验；i18n 抽查路径改为 `packages/chatbox-i18n/src/locales`
+- **验证方式**：`CI=true pnpm install` 成功；`pnpm run check`（tsc）0 错误；`pnpm run build` 成功；`pnpm exec vitest run` 相关套件（SessionNamingService 27、tools-builder/defaults 94、修复后 8 个文件 118）全过；`pnpm run lint` 108 errors 与 pristine v1.24.4 基线一致（新增自定义代码未增加 error）；完整 `pnpm run test` 8662+ passing，剩余失败均为本机环境类（Windows 无 symlink 权限的 downgrade 集成测试、`/tmp` 路径、skills discovery 路径分隔符、SQLite 超时）
+- **基于上游版本**：v1.24.4 (75bb9355)
 
 ### 2026-11-26 - CUSTOM-20261126-002
 - **功能**：自定义打包脚本输出统一到 `dist/`，并在 unpacked 时生成 portable zip，解决"脚本成功但 dist 下没有产物"的问题
